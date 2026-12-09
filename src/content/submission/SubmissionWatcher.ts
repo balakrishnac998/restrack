@@ -1,9 +1,9 @@
 import { FieldKind } from '@/shared/constants/enums';
 import type { Logger } from '@/shared/logging/logger';
-import { callBackground } from '@/shared/messaging/client';
 import type { CapturedField } from '@/shared/types/fill';
 import { normalizeText } from '@/shared/utils/text';
 import { textOf } from '../dom/domUtils';
+import type { BackgroundLink } from '../runtime/BackgroundLink';
 import type { FieldScanner } from '../scanner/FieldScanner';
 
 const SUBMIT_TEXT = /\b(submit|send application|apply now|finish|complete application)\b/;
@@ -19,15 +19,22 @@ enum CaptureKind {
 
 export class SubmissionWatcher {
   private lastFinalAt = 0;
+  private readonly listening = new AbortController();
 
   constructor(
     private readonly scanner: FieldScanner,
+    private readonly background: BackgroundLink,
     private readonly logger: Logger,
   ) {}
 
   start(): void {
-    document.addEventListener('click', (event) => this.onClick(event), { capture: true });
-    document.addEventListener('submit', () => this.capture(CaptureKind.Final), { capture: true });
+    const options = { capture: true, signal: this.listening.signal };
+    document.addEventListener('click', (event) => this.onClick(event), options);
+    document.addEventListener('submit', () => this.capture(CaptureKind.Final), options);
+  }
+
+  stop(): void {
+    this.listening.abort();
   }
 
   private onClick(event: MouseEvent): void {
@@ -48,11 +55,9 @@ export class SubmissionWatcher {
     const fields = this.collect();
     if (fields.length === 0) return;
     this.logger.info('Captured form values', { kind, fields: fields.length });
-    callBackground('submission/record', {
-      url: location.href,
-      fields,
-      isFinal: kind === CaptureKind.Final,
-    }).catch((error: unknown) => this.logger.warn('Could not record submission', { error: String(error) }));
+    this.background
+      .send('submission/record', { url: location.href, fields, isFinal: kind === CaptureKind.Final })
+      .catch((error: unknown) => this.logger.warn('Could not record submission', { error: String(error) }));
   }
 
   private collect(): CapturedField[] {

@@ -48,6 +48,10 @@ export class FieldMarker {
     for (const fieldId of marks.filled) this.mark(fieldId, FieldMark.Filled);
   }
 
+  clear(): void {
+    for (const fieldId of [...this.marked.keys()]) this.unmark(fieldId);
+  }
+
   reveal(fieldId: string): void {
     const element = findByFieldId(fieldId);
     const target = element && this.targetFor(element);

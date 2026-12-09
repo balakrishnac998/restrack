@@ -1,6 +1,6 @@
 import { STEP_RESCAN_DEBOUNCE_MS } from '@/shared/constants/limits';
 import type { Logger } from '@/shared/logging/logger';
-import { callBackground } from '@/shared/messaging/client';
+import type { BackgroundLink } from '../runtime/BackgroundLink';
 import type { FieldScanner } from '../scanner/FieldScanner';
 
 const SIGNATURE_SEPARATOR = '|';
@@ -8,15 +8,22 @@ const SIGNATURE_SEPARATOR = '|';
 export class FormStepWatcher {
   private signature = '';
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly observer = new MutationObserver(() => this.schedule());
 
   constructor(
     private readonly scanner: FieldScanner,
+    private readonly background: BackgroundLink,
     private readonly logger: Logger,
   ) {}
 
   start(): void {
     this.signature = this.currentSignature();
-    new MutationObserver(() => this.schedule()).observe(document.body, { childList: true, subtree: true });
+    this.observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  stop(): void {
+    this.observer.disconnect();
+    clearTimeout(this.timer);
   }
 
   private schedule(): void {
@@ -32,9 +39,9 @@ export class FormStepWatcher {
     if (!hadFields && !next) return;
     const fields = next ? next.split(SIGNATURE_SEPARATOR).length : 0;
     this.logger.debug('Form fields changed', { fields });
-    callBackground('form/changed', { fields }).catch((error: unknown) =>
-      this.logger.warn('Could not report form change', { error: String(error) }),
-    );
+    this.background
+      .send('form/changed', { fields })
+      .catch((error: unknown) => this.logger.warn('Could not report form change', { error: String(error) }));
   }
 
   private currentSignature(): string {

@@ -35,6 +35,25 @@ export class PageAccessService {
     throw new AppError(ErrorCode.ContentScriptUnavailable, 'Content script did not start after injection');
   }
 
+  /**
+   * Registered content scripts only reach pages loaded later, so after an install, update or reload,
+   * open tabs on enabled sites get a fresh copy. Old copies there notice they are stale and stop.
+   */
+  async activateOpenTabs(): Promise<void> {
+    const [tabs, settings] = await Promise.all([this.tabs.openTabs(), this.settings.get()]);
+    const enabled = tabs.filter((tab) => isUrlEnabled(settings.sites, tab.url));
+    const stale = await Promise.all(
+      enabled.map(async (tab) => ((await this.tabs.hasTopFrameScript(tab.id)) ? undefined : tab.id)),
+    );
+    const targets = stale.filter((tabId): tabId is number => tabId !== undefined);
+    this.logger.info('Activating open tabs', {
+      open: tabs.length,
+      enabled: enabled.length,
+      injected: targets.length,
+    });
+    await Promise.all(targets.map((tabId) => this.siteAccess.inject(tabId)));
+  }
+
   /** The caller must already hold the host permission; only extension pages can prompt for it. */
   async enableTab(tabId: number): Promise<Settings> {
     const [url, settings] = await Promise.all([this.tabs.url(tabId), this.settings.get()]);

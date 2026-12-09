@@ -2,7 +2,6 @@ import { CONTENT_LOADED_FLAG } from '@/shared/constants/app';
 import { createConsoleLogger } from '@/shared/logging/logger';
 import type { ContentContracts } from '@/shared/messaging/contracts';
 import { MessageRouter } from '@/shared/messaging/router';
-import { callBackground } from '@/shared/messaging/client';
 import { JobPageExtractor } from './extractor/JobPageExtractor';
 import { FieldFiller } from './filler/FieldFiller';
 import { FillHistory } from './filler/FillHistory';
@@ -10,21 +9,26 @@ import { FieldMarker } from './marker/FieldMarker';
 import { ContextFieldTracker } from './menu/ContextFieldTracker';
 import { createFieldHandlers } from './handlers/handlers';
 import { Overlay } from './overlay/Overlay';
+import { BackgroundLink } from './runtime/BackgroundLink';
+import { ExtensionLifetime } from './runtime/ExtensionLifetime';
 import { FieldScanner } from './scanner/FieldScanner';
 import { FormStepWatcher } from './steps/FormStepWatcher';
 import { SubmissionWatcher } from './submission/SubmissionWatcher';
 
 const globalScope = globalThis as Record<string, unknown>;
 
-const bootstrap = (): void => {
+const bootstrap = (lifetime: ExtensionLifetime): void => {
   const logger = createConsoleLogger('content');
+  const background = new BackgroundLink(lifetime);
   const scanner = new FieldScanner(createFieldHandlers());
   const filler = new FieldFiller(scanner, new FillHistory(), logger);
   const marker = new FieldMarker(scanner);
   const contextField = new ContextFieldTracker(scanner);
   const extractor = new JobPageExtractor();
   const isTopFrame = window.top === window;
-  const overlay = new Overlay();
+  const overlay = new Overlay(background);
+  const submissions = new SubmissionWatcher(scanner, background, logger);
+  const steps = new FormStepWatcher(scanner, background, logger);
 
   const router = new MessageRouter<ContentContracts>(logger);
   router.registerAll({
@@ -42,14 +46,22 @@ const bootstrap = (): void => {
   });
   router.listen();
 
-  new SubmissionWatcher(scanner, logger).start();
-  new FormStepWatcher(scanner, logger).start();
+  submissions.start();
+  steps.start();
   contextField.start();
+  lifetime.onEnd(() => {
+    submissions.stop();
+    steps.stop();
+    contextField.stop();
+    marker.clear();
+    overlay.unmount();
+    logger.debug('Extension reloaded or removed; this copy has stopped');
+  });
   if (isTopFrame) {
     overlay.mount();
-    callBackground('page/loaded').catch((error: unknown) =>
-      logger.debug('Page check skipped', { error: String(error) }),
-    );
+    background
+      .send('page/loaded')
+      .catch((error: unknown) => logger.debug('Page check skipped', { error: String(error) }));
   }
   logger.debug('Content script ready', { url: location.href, isTopFrame });
 };
@@ -65,8 +77,8 @@ type LivenessCheck = () => boolean;
 export const onExecute = (): void => {
   const previous = globalScope[CONTENT_LOADED_FLAG] as LivenessCheck | undefined;
   if (typeof previous === 'function' && previous()) return;
-  const runtime = chrome.runtime;
-  const isAlive: LivenessCheck = () => Boolean(runtime?.id);
+  const lifetime = new ExtensionLifetime();
+  const isAlive: LivenessCheck = () => lifetime.isAlive();
   globalScope[CONTENT_LOADED_FLAG] = isAlive;
-  bootstrap();
+  bootstrap(lifetime);
 };

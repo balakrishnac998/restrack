@@ -70,6 +70,11 @@ export class TabGateway {
     return false;
   }
 
+  async openTabs(): Promise<Array<{ id: number; url: string }>> {
+    const tabs = await chrome.tabs.query({});
+    return tabs.flatMap((tab) => (tab.id !== undefined && tab.url ? [{ id: tab.id, url: tab.url }] : []));
+  }
+
   async url(tabId: number): Promise<string | undefined> {
     try {
       return (await chrome.tabs.get(tabId)).url;

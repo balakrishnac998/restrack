@@ -23,6 +23,7 @@ chrome.runtime.onInstalled.addListener((details) => {
   runSafely('install setup', async () => {
     await container.profile.seedDefaults();
     await container.settings.syncSites();
+    await container.pageAccess.activateOpenTabs();
     await container.reminders.schedule();
     await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   });
