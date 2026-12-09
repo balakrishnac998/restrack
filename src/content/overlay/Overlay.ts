@@ -1,7 +1,7 @@
 import { APP_NAME, OVERLAY_HOST_ID } from '@/shared/constants/app';
 import { userMessageFor } from '@/shared/errors';
-import { callBackground } from '@/shared/messaging/client';
 import { AppError } from '@/shared/errors';
+import type { BackgroundLink } from '../runtime/BackgroundLink';
 import overlayCss from './overlay.css?inline';
 
 const TOAST_DURATION_MS = 5_000;
@@ -14,7 +14,10 @@ interface MenuAction {
 
 export class Overlay {
   private shadow?: ShadowRoot;
+  private host?: HTMLElement;
   private toastTimer?: ReturnType<typeof setTimeout>;
+
+  constructor(private readonly background: BackgroundLink) {}
 
   mount(): void {
     document.getElementById(OVERLAY_HOST_ID)?.remove();
@@ -25,6 +28,14 @@ export class Overlay {
     style.textContent = overlayCss;
     this.shadow.append(style, this.buildLauncher());
     document.documentElement.append(host);
+    this.host = host;
+  }
+
+  unmount(): void {
+    clearTimeout(this.toastTimer);
+    this.host?.remove();
+    this.host = undefined;
+    this.shadow = undefined;
   }
 
   toast(text: string): void {
@@ -76,21 +87,21 @@ export class Overlay {
       {
         label: 'Fill known details',
         run: async () => {
-          await callBackground('fill/quick-facts', { tabId: SENDER_TAB });
+          await this.background.send('fill/quick-facts', { tabId: SENDER_TAB });
           return undefined;
         },
       },
       {
         label: 'Undo last fill',
         run: async () => {
-          const restored = await callBackground('fill/undo', { tabId: SENDER_TAB });
-          return `Restored ${restored.filter((outcome) => outcome.ok).length} field(s).`;
+          const restored = await this.background.send('fill/undo', { tabId: SENDER_TAB });
+          return restored && `Restored ${restored.filter((outcome) => outcome.ok).length} field(s).`;
         },
       },
       {
         label: `Open ${APP_NAME} panel`,
         run: async () => {
-          await callBackground('ui/open-side-panel');
+          await this.background.send('ui/open-side-panel');
           return undefined;
         },
       },

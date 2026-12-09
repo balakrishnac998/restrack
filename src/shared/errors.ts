@@ -19,6 +19,7 @@ export enum ErrorCode {
   ContentScriptUnavailable = 'contentScriptUnavailable',
   UnsupportedPage = 'unsupportedPage',
   SiteNotEnabled = 'siteNotEnabled',
+  ExtensionFilesChanged = 'extensionFilesChanged',
   NothingToUndo = 'nothingToUndo',
   UnsupportedField = 'unsupportedField',
   FieldFill = 'fieldFill',
@@ -49,6 +50,8 @@ const USER_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   [ErrorCode.ProviderUnavailable]: 'The provider is temporarily unavailable.',
   [ErrorCode.ContentScriptUnavailable]: 'Restrack could not reach this page. Reload the page and scan again.',
   [ErrorCode.UnsupportedPage]: 'Restrack can only run on https:// web pages.',
+  [ErrorCode.ExtensionFilesChanged]:
+    'Restrack’s files changed on disk (for example after an update). Click the reload icon on Restrack in chrome://extensions.',
   [ErrorCode.SiteNotEnabled]:
     'Restrack isn’t enabled on this site. Click Scan in the Fill tab to enable it, or add it in Settings → Sites.',
   [ErrorCode.NothingToUndo]: 'There is no recent fill to undo on this page.',

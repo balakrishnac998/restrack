@@ -6,6 +6,7 @@ const CONTROL_SELECTOR = 'input, select, textarea';
 /** Remembers the field the user last right-clicked, so a context-menu action can target it. */
 export class ContextFieldTracker {
   private target?: WeakRef<Element>;
+  private readonly listening = new AbortController();
 
   constructor(private readonly scanner: FieldScanner) {}
 
@@ -16,8 +17,12 @@ export class ContextFieldTracker {
         const [origin] = event.composedPath();
         this.target = origin instanceof Element ? new WeakRef(origin) : undefined;
       },
-      true,
+      { capture: true, signal: this.listening.signal },
     );
+  }
+
+  stop(): void {
+    this.listening.abort();
   }
 
   fieldId(): string | undefined {
