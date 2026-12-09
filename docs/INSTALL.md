@@ -1,52 +1,58 @@
 # Installing Restrack
 
-Restrack works on macOS with Chrome, Brave, Edge, Arc, Vivaldi or Chromium. You need your own API key from OpenAI, Anthropic or Azure.
+Restrack works on macOS with Chrome, Brave, Edge, Arc, Vivaldi or Chromium. An AI key is optional: filling forms, remembered answers and tracking all work without one.
 
 ## 1. Load the extension
 
-1. Unzip `restrack-<version>.zip` somewhere permanent, for example `~/Applications/Restrack`. Don't delete the folder afterwards: the browser loads the extension from it.
-2. Open `chrome://extensions` (or `brave://extensions`, `edge://extensions`).
-3. Turn on **Developer mode** (top right).
-4. Click **Load unpacked** and choose the `extension` folder.
-5. Pin Restrack from the puzzle-piece menu.
+1. Unzip `restrack-<version>.zip`. You get a folder called **restrack**.
+2. Move **restrack** somewhere permanent, for example `~/Applications/restrack`. Don't delete or move it afterwards: the browser loads the extension from it.
+3. Open `chrome://extensions` (or `brave://extensions`, `edge://extensions`).
+4. Turn on **Developer mode** (top right).
+5. Click **Load unpacked** and choose the **extension** folder inside **restrack**.
+6. Pin Restrack from the puzzle-piece menu.
 
-## 2. Install the Keychain helper
+## 2. Set up your profile
 
-Your API keys are stored in the macOS Keychain, not in the browser. A small helper program connects the two.
+1. Click the Restrack icon and choose **Profile**.
+2. Add your facts (contact details, work authorization, salary by country, notice period and so on), your addresses, skills and stories.
+3. Open a job application and press **Alt+Shift+R**. In the **Fill** tab, click **Scan this application**, review, then click **Fill**.
+
+## 3. Optional: turn on AI
+
+Needed only for drafting answers, cover letters, explaining gaps, resume import and the assistant chat. Your API key is stored in the macOS Keychain, not in the browser, through a small helper program.
 
 ```bash
-cd ~/Applications/Restrack/restrack-<version>
-bash native-host/install.sh
+bash ~/Applications/restrack/native-host/install.sh
 ```
 
-Then quit and reopen the browser.
-
-## 3. Set up
-
-1. Click the Restrack icon and choose **Settings**. The Keychain status should say **ready**.
-2. Under **AI providers**, click **Add provider**, then choose a provider, a model and your API key. Click **Test**.
-3. Open **Profile → Import resume** to fill your facts and stories in one go, then review them.
-4. Open a job on LinkedIn, Indeed, Greenhouse, Lever or another supported site and press **Alt+Shift+R**.
+Then quit and reopen the browser, open **Settings → AI providers**, add your provider, model and API key, and click **Test**. **Settings → Keychain** should say **ready**.
 
 ## Updating
 
-Unzip the new version over the old folder, then click the reload icon on Restrack in `chrome://extensions`. Your data stays.
+1. Download the new zip and unzip it.
+2. Replace your old **restrack** folder with the new one, in the same place.
+3. Click the reload icon on Restrack in `chrome://extensions`.
+
+Your data stays: it lives in the browser, not in the folder. If you installed the Keychain helper, run `install.sh` again after updating.
 
 ## Uninstalling
 
-Remove the extension in `chrome://extensions`, then run:
+Remove the extension in `chrome://extensions`. If you installed the Keychain helper, also run:
 
 ```bash
-bash native-host/uninstall.sh
+bash ~/Applications/restrack/native-host/uninstall.sh
 ```
 
-Stored keys stay in your Keychain under **dev.restrack.provider-keys** until you delete them in Keychain Access.
+Stored keys stay in your Keychain under **dev.restrack.provider-keys** until you delete them in Keychain Access. Then delete the **restrack** folder.
 
 ## Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
+| "Restrack isn't enabled on this site" | Click **Scan** in the Fill tab to enable it, or add it in **Settings → Sites**. |
+| "Restrack could not reach this page" | Reload the page and scan again. |
+| AI buttons are greyed out | No AI provider is set up. See step 3. |
 | "Keychain helper is not installed" | Run `install.sh` again and restart the browser. |
-| "Restrack is not active on this page" | Enable the site in **Settings → Sites**, then reload the page. |
+| macOS blocks the Keychain helper | Allow it in **System Settings → Privacy & Security**, then try again. |
 | Touch ID prompt every time | Your browser session ended, or you pressed **Lock now**. This is expected. |
-| A field was filled wrongly | Fix it on the page. Restrack records what you actually submit. |
+| A field was filled wrongly | Click **Undo last fill**, or fix it on the page. Restrack records what you actually submit. |

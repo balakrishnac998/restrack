@@ -14,13 +14,23 @@ npm run package
 This runs the typecheck, tests and build. It compiles the universal Keychain helper, then writes `release/restrack-<version>.zip` containing:
 
 ```
-restrack-<version>/
+restrack/               ← same name in every version, so users update by replacing it
   INSTALL.md            ← send people here
   extension/            ← "Load unpacked" target
   native-host/          ← install.sh, uninstall.sh, prebuilt helper, Swift source
 ```
 
-Upload the zip to a GitHub release on your personal account. Bump `version` in `package.json` for each release.
+Bump `version` in `package.json` for each release.
+
+## Publish it on GitHub
+
+The README's "Use it" section links to the latest release, so every release must carry the zip.
+
+1. On GitHub, open **Releases → Draft a new release**.
+2. Create a tag `v<version>` (for example `v0.1.0`) on `main`.
+3. Title it `Restrack <version>` and list what changed.
+4. Drag `release/restrack-<version>.zip` into **Attach binaries**.
+5. Click **Publish release**.
 
 ### If the helper won't compile
 
