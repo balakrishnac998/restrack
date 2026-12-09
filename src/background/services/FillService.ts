@@ -1,0 +1,367 @@
+import type { FactKey } from '@/shared/constants/enums';
+import { CHOICE_FIELD_KINDS } from '@/shared/constants/fields';
+import { PlanItemKind, PlanItemState } from '@/shared/constants/enums';
+import type { RememberRequest } from '@/shared/messaging/contracts';
+import { factDefinitionFor } from '@/shared/constants/facts';
+import { REMEMBERED_CHOICES_MAX } from '@/shared/constants/limits';
+import { GeographyResolver } from '@/core/geography/GeographyResolver';
+import type { Logger } from '@/shared/logging/logger';
+import { AppError, ErrorCode } from '@/shared/errors';
+import { newId } from '@/shared/utils/ids';
+import type { FactValue, JobDetails } from '@/shared/types/domain';
+import type {
+  FieldDescriptor,
+  FillInstruction,
+  FillOutcome,
+  FillPlan,
+  FieldRef,
+  FillPlanItem,
+  FilePayload,
+  FrameField,
+} from '@/shared/types/fill';
+import { FieldClass, FieldClassifier } from '@/core/classification/FieldClassifier';
+import { MoneyFormatter } from '@/core/money/MoneyFormatter';
+import { OptionMatcher } from '@/core/options/OptionMatcher';
+import { ScopedFactResolver } from '@/core/profile/ScopedFactResolver';
+import { SkillFieldPlanner } from '@/core/skills/SkillFieldPlanner';
+import type { TabGateway } from '../infra/TabGateway';
+import type { TabSessionStore } from '../infra/TabSessionStore';
+import type { BadgeService } from './BadgeService';
+import type { FieldMarkerService } from './FieldMarkerService';
+import type { ApplicationService } from './ApplicationService';
+import type { JobService } from './JobService';
+import type { PageAccessService } from './PageAccessService';
+import type { ProfileService, ProfileSnapshot } from './ProfileService';
+import type { QuestionMemoryService } from './QuestionMemoryService';
+
+const AUTO_FILL_KINDS: ReadonlySet<PlanItemKind> = new Set([
+  PlanItemKind.Fact,
+  PlanItemKind.Resume,
+  PlanItemKind.KnownQuestion,
+  PlanItemKind.Skill,
+]);
+
+export interface FillBatch {
+  readonly batchId: string;
+  readonly frameIds: readonly number[];
+}
+
+const LEARNED_OPTION_NOTE = 'Using the option you picked last time.';
+const PICK_ON_PAGE_NOTE = 'Pick it on the page; Restrack remembers your choice after you submit.';
+
+export class FillService {
+  private readonly classifier = new FieldClassifier();
+  private readonly optionMatcher = new OptionMatcher();
+  private readonly skillPlanner = new SkillFieldPlanner();
+
+  constructor(
+    private readonly tabs: TabGateway,
+    private readonly jobs: JobService,
+    private readonly profile: ProfileService,
+    private readonly memory: QuestionMemoryService,
+    private readonly applications: ApplicationService,
+    private readonly pageAccess: PageAccessService,
+    private readonly markers: FieldMarkerService,
+    private readonly badge: BadgeService,
+    private readonly batches: TabSessionStore<FillBatch>,
+    private readonly logger: Logger,
+  ) {}
+
+  async plan(tabId: number): Promise<FillPlan> {
+    const startedAt = Date.now();
+    await this.pageAccess.ensureActive(tabId);
+    const [fields, context, snapshot] = await Promise.all([
+      this.tabs.scanFields(tabId),
+      this.jobs.context(tabId),
+      this.profile.snapshot(),
+    ]);
+    const { job } = context;
+    const resolver = new ScopedFactResolver(
+      snapshot.facts,
+      snapshot.regions,
+      job.geography,
+      snapshot.addresses,
+    );
+    const items: FillPlanItem[] = [];
+    for (const field of fields) {
+      const item = await this.planField(field, job, resolver, snapshot);
+      if (item) items.push(item);
+    }
+    const duplicates = await this.applications.duplicatesFor(context);
+    await Promise.all([this.markers.refresh(tabId, {}, fields), this.badge.setDuplicates(tabId, duplicates)]);
+    this.logger.info('Fill plan built', {
+      tabId,
+      fields: fields.length,
+      items: items.length,
+      ready: items.filter((item) => item.state === PlanItemState.Ready).length,
+      ms: Date.now() - startedAt,
+    });
+    return { tabId, job, jobSource: context.source, items, duplicates };
+  }
+
+  async apply(tabId: number, instructions: readonly FillInstruction[]): Promise<FillOutcome[]> {
+    const byFrame = new Map<number, FillInstruction[]>();
+    for (const instruction of instructions) {
+      byFrame.set(instruction.ref.frameId, [...(byFrame.get(instruction.ref.frameId) ?? []), instruction]);
+    }
+    const batchId = newId();
+    const outcomes: FillOutcome[] = [];
+    const filled: FieldRef[] = [];
+    for (const [frameId, frameInstructions] of byFrame) {
+      const withFiles = await Promise.all(
+        frameInstructions.map((instruction) => this.attachFile(instruction)),
+      );
+      const frameOutcomes = await this.tabs.call(tabId, frameId, 'content/fill', {
+        batchId,
+        instructions: withFiles,
+      });
+      outcomes.push(...frameOutcomes);
+      filled.push(...this.succeeded(frameId, frameOutcomes));
+    }
+    if (byFrame.size > 0) await this.batches.set(tabId, { batchId, frameIds: [...byFrame.keys()] });
+    const failed = outcomes.filter((outcome) => !outcome.ok);
+    this.logger.info('Fill applied', { tabId, requested: instructions.length, failed: failed.length });
+    if (failed.length > 0)
+      this.logger.warn('Some fields failed to fill', { reasons: failed.map((outcome) => outcome.reason) });
+    await this.markers.refresh(tabId, { filled });
+    return outcomes;
+  }
+
+  async undo(tabId: number): Promise<FillOutcome[]> {
+    const batch = await this.batches.take(tabId);
+    if (!batch) throw new AppError(ErrorCode.NothingToUndo);
+    const outcomes: FillOutcome[] = [];
+    const cleared: FieldRef[] = [];
+    for (const frameId of batch.frameIds) {
+      const frameOutcomes = await this.tabs
+        .call(tabId, frameId, 'content/undo', { batchId: batch.batchId })
+        .catch((error: unknown) => {
+          this.logger.warn('Frame undo failed', { tabId, frameId, error: String(error) });
+          return [];
+        });
+      outcomes.push(...frameOutcomes);
+      cleared.push(...this.succeeded(frameId, frameOutcomes));
+    }
+    this.logger.info('Fill undone', {
+      tabId,
+      restored: cleared.length,
+      failed: outcomes.length - cleared.length,
+    });
+    await this.markers.refresh(tabId, { cleared });
+    return outcomes;
+  }
+
+  forgetTab(tabId: number): Promise<void> {
+    return this.batches.clear(tabId);
+  }
+
+  async quickFacts(tabId: number): Promise<{ filled: number; pending: number }> {
+    const plan = await this.plan(tabId);
+    const ready = plan.items.filter(
+      (item) =>
+        item.state === PlanItemState.Ready && AUTO_FILL_KINDS.has(item.kind) && !item.field.currentValue,
+    );
+    const outcomes = await this.apply(
+      tabId,
+      ready.map((item) => this.instructionFor(item)),
+    );
+    const filled = outcomes.filter((outcome) => outcome.ok).length;
+    const pending = plan.items.length - filled;
+    await this.tabs.toast(
+      tabId,
+      `Restrack filled ${filled} field(s). ${pending} need your review in the side panel.`,
+    );
+    return { filled, pending };
+  }
+
+  async remember(input: RememberRequest): Promise<void> {
+    await this.memory.record({
+      label: input.field.label,
+      fieldKind: input.field.kind,
+      options: input.field.options,
+      text: input.text,
+      source: input.source,
+      company: input.job.company,
+      geography: input.job.geography,
+    });
+  }
+
+  instructionFor(item: FillPlanItem): FillInstruction {
+    return {
+      ref: item.ref,
+      value: item.value,
+      ...(item.fileId ? { fileId: item.fileId } : {}),
+      ...(item.fallbacks ? { fallbacks: item.fallbacks } : {}),
+    };
+  }
+
+  private async planField(
+    field: FrameField,
+    job: JobDetails,
+    resolver: ScopedFactResolver,
+    snapshot: ProfileSnapshot,
+  ): Promise<FillPlanItem | undefined> {
+    const ref = { frameId: field.frameId, fieldId: field.fieldId };
+    const base = { ref, field };
+    const classification = this.classifier.classify(field);
+    if (classification.kind === FieldClass.Fact || classification.kind === FieldClass.Question) {
+      const skillPlan = this.skillPlanner.plan(field, snapshot.skills, `${job.title}\n${job.description}`);
+      if (skillPlan) return { ...base, kind: PlanItemKind.Skill, ...skillPlan };
+    }
+
+    switch (classification.kind) {
+      case FieldClass.Skip:
+        return undefined;
+      case FieldClass.Resume: {
+        const fileId = snapshot.persona?.resumeFileId;
+        return fileId
+          ? {
+              ...base,
+              kind: PlanItemKind.Resume,
+              state: PlanItemState.Ready,
+              value: snapshot.persona?.name ?? '',
+              fileId,
+            }
+          : {
+              ...base,
+              kind: PlanItemKind.Resume,
+              state: PlanItemState.NeedsInput,
+              value: '',
+              note: 'Add a resume to your persona in Profile.',
+            };
+      }
+      case FieldClass.Fact:
+        return this.planFact(base, classification.key, field, job, resolver);
+      case FieldClass.Question:
+        return this.planQuestion(base, field, job);
+    }
+  }
+
+  private async planFact(
+    base: Pick<FillPlanItem, 'ref' | 'field'>,
+    key: FactKey,
+    field: FieldDescriptor,
+    job: JobDetails,
+    resolver: ScopedFactResolver,
+  ): Promise<FillPlanItem | undefined> {
+    const definition = factDefinitionFor(key);
+    const label = definition.label;
+    const resolution = resolver.resolve(key);
+    if (resolution.blankInAddress) return undefined;
+    const common = { ...base, kind: PlanItemKind.Fact, factKey: key };
+    if (resolution.missingForGeography) {
+      const country = GeographyResolver.country(job.geography.countryCode)?.name ?? job.geography.countryCode;
+      return {
+        ...common,
+        state: PlanItemState.NeedsInput,
+        value: '',
+        note: `No ${label.toLowerCase()} saved for ${country} yet.`,
+      };
+    }
+    if (resolution.value === undefined) {
+      return {
+        ...common,
+        state: PlanItemState.NeedsInput,
+        value: '',
+        note: `${label} is not in your profile yet.`,
+      };
+    }
+    const value = this.valueForField(resolution.value, field);
+    const remembered = await this.rememberedChoices(field, job, definition.geographySensitive);
+    if (value === undefined) {
+      const learned = this.firstOption(remembered, field);
+      if (learned) {
+        this.logger.debug('Using a remembered option for a fact field', { key });
+        return { ...common, state: PlanItemState.Ready, value: learned, note: LEARNED_OPTION_NOTE };
+      }
+      return {
+        ...common,
+        state: PlanItemState.NeedsInput,
+        value: '',
+        note: `None of the options match your ${label.toLowerCase()}. ${PICK_ON_PAGE_NOTE}`,
+      };
+    }
+    return {
+      ...common,
+      state: PlanItemState.Ready,
+      value,
+      ...(remembered.length > 0 ? { fallbacks: remembered } : {}),
+    };
+  }
+
+  private async rememberedChoices(
+    field: FieldDescriptor,
+    job: JobDetails,
+    sameCountryOnly: boolean,
+  ): Promise<string[]> {
+    if (!CHOICE_FIELD_KINDS.has(field.kind)) return [];
+    const recalled = await this.memory.recall(field.label || field.name, job.company, job.geography);
+    const texts = (recalled?.answers ?? [])
+      .filter((answer) => !sameCountryOnly || answer.countryCode === job.geography.countryCode)
+      .map((answer) => answer.text);
+    return [...new Set(texts)].slice(0, REMEMBERED_CHOICES_MAX);
+  }
+
+  private firstOption(candidates: readonly string[], field: FieldDescriptor): string | undefined {
+    if (OptionMatcher.selectable(field.options).length === 0) return undefined;
+    for (const candidate of candidates) {
+      const option = this.optionMatcher.match(candidate, field.options);
+      if (option) return option;
+    }
+    return undefined;
+  }
+
+  private async planQuestion(
+    base: Pick<FillPlanItem, 'ref' | 'field'>,
+    field: FieldDescriptor,
+    job: JobDetails,
+  ): Promise<FillPlanItem> {
+    const label = field.label || field.placeholder || field.name;
+    const recalled = await this.memory.recall(label, job.company, job.geography);
+    const answers = recalled?.answers ?? [];
+    const best = answers.find((answer) => this.valueForField(answer.text, field) !== undefined);
+    const value = best ? this.valueForField(best.text, field) : undefined;
+    const fallbacks = CHOICE_FIELD_KINDS.has(field.kind)
+      ? [...new Set(answers.map((answer) => answer.text))]
+          .filter((text) => text !== best?.text)
+          .slice(0, REMEMBERED_CHOICES_MAX)
+      : [];
+    if (recalled && value !== undefined) {
+      return {
+        ...base,
+        kind: PlanItemKind.KnownQuestion,
+        state: PlanItemState.Ready,
+        value,
+        ...(fallbacks.length > 0 ? { fallbacks } : {}),
+        questionId: recalled.question.id,
+        questionType: recalled.question.type,
+        note:
+          best?.company && best.company !== job.company ? `Previously used for ${best.company}.` : undefined,
+      };
+    }
+    return {
+      ...base,
+      kind: PlanItemKind.OpenQuestion,
+      state: PlanItemState.NeedsDraft,
+      value: '',
+      ...(recalled ? { questionId: recalled.question.id, questionType: recalled.question.type } : {}),
+    };
+  }
+
+  private valueForField(value: FactValue, field: FieldDescriptor): string | undefined {
+    if (typeof value !== 'string') return MoneyFormatter.forField(value, field) || undefined;
+    if (CHOICE_FIELD_KINDS.has(field.kind) && field.options.length > 0)
+      return this.optionMatcher.match(value, field.options);
+    return field.maxLength ? value.slice(0, field.maxLength) : value;
+  }
+
+  private succeeded(frameId: number, outcomes: readonly FillOutcome[]): FieldRef[] {
+    return outcomes.filter((outcome) => outcome.ok).map((outcome) => ({ frameId, fieldId: outcome.fieldId }));
+  }
+
+  private async attachFile(instruction: FillInstruction): Promise<FillInstruction & { file?: FilePayload }> {
+    if (!instruction.fileId) return instruction;
+    const file = await this.profile.getFile(instruction.fileId);
+    return file ? { ...instruction, file } : instruction;
+  }
+}

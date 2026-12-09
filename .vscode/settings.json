@@ -1,0 +1,5 @@
+{
+  "git.openRepositoryInParentFolders": "never",
+  "git.autoRepositoryDetection": "subFolders",
+  "typescript.tsdk": "node_modules/typescript/lib"
+}

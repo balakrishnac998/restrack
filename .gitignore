@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+native-host/build/
+.scratch/
+*.pem
+.DS_Store
+.vite/
+coverage/

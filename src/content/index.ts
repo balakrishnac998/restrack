@@ -1,0 +1,72 @@
+import { CONTENT_LOADED_FLAG } from '@/shared/constants/app';
+import { createConsoleLogger } from '@/shared/logging/logger';
+import type { ContentContracts } from '@/shared/messaging/contracts';
+import { MessageRouter } from '@/shared/messaging/router';
+import { callBackground } from '@/shared/messaging/client';
+import { JobPageExtractor } from './extractor/JobPageExtractor';
+import { FieldFiller } from './filler/FieldFiller';
+import { FillHistory } from './filler/FillHistory';
+import { FieldMarker } from './marker/FieldMarker';
+import { ContextFieldTracker } from './menu/ContextFieldTracker';
+import { createFieldHandlers } from './handlers/handlers';
+import { Overlay } from './overlay/Overlay';
+import { FieldScanner } from './scanner/FieldScanner';
+import { FormStepWatcher } from './steps/FormStepWatcher';
+import { SubmissionWatcher } from './submission/SubmissionWatcher';
+
+const globalScope = globalThis as Record<string, unknown>;
+
+const bootstrap = (): void => {
+  const logger = createConsoleLogger('content');
+  const scanner = new FieldScanner(createFieldHandlers());
+  const filler = new FieldFiller(scanner, new FillHistory(), logger);
+  const marker = new FieldMarker(scanner);
+  const contextField = new ContextFieldTracker(scanner);
+  const extractor = new JobPageExtractor();
+  const isTopFrame = window.top === window;
+  const overlay = new Overlay();
+
+  const router = new MessageRouter<ContentContracts>(logger);
+  router.registerAll({
+    'content/scan': () => scanner.scan().map(({ descriptor }) => descriptor),
+    'content/fill': ({ batchId, instructions }) => filler.fillAll(batchId, instructions),
+    'content/undo': ({ batchId }) => filler.undo(batchId),
+    'content/mark': (marks) => marker.apply(marks),
+    'content/reveal': ({ fieldId }) => marker.reveal(fieldId),
+    'content/context-field': () => {
+      const fieldId = contextField.fieldId();
+      return fieldId ? { fieldId } : {};
+    },
+    'content/snapshot-job': () => extractor.snapshot(),
+    'content/toast': ({ text }) => (isTopFrame ? overlay.toast(text) : undefined),
+  });
+  router.listen();
+
+  new SubmissionWatcher(scanner, logger).start();
+  new FormStepWatcher(scanner, logger).start();
+  contextField.start();
+  if (isTopFrame) {
+    overlay.mount();
+    callBackground('page/loaded').catch((error: unknown) =>
+      logger.debug('Page check skipped', { error: String(error) }),
+    );
+  }
+  logger.debug('Content script ready', { url: location.href, isTopFrame });
+};
+
+type LivenessCheck = () => boolean;
+
+/**
+ * Called by the CRXJS loader on every injection. Module top-level code runs only once per page, so a
+ * re-injection after an extension reload would otherwise reuse the cached module and never start.
+ * The flag is a liveness check, not a boolean: the old script stays in the page with a dead runtime
+ * (its `runtime.id` turns undefined), and the new one must take over rather than defer to it.
+ */
+export const onExecute = (): void => {
+  const previous = globalScope[CONTENT_LOADED_FLAG] as LivenessCheck | undefined;
+  if (typeof previous === 'function' && previous()) return;
+  const runtime = chrome.runtime;
+  const isAlive: LivenessCheck = () => Boolean(runtime?.id);
+  globalScope[CONTENT_LOADED_FLAG] = isAlive;
+  bootstrap();
+};

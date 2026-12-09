@@ -1,0 +1,6 @@
+dist
+release
+native-host/build
+coverage
+package-lock.json
+docs
