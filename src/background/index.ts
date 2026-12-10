@@ -18,6 +18,10 @@ const runSafely = (flow: string, task: () => Promise<unknown>): void => {
   task().catch((error: unknown) => logger.error(`${flow} failed`, error, { code: toAppError(error).code }));
 };
 
+// Set on every service-worker start, independent of the install steps below: if it only ran
+// after them, any failure there (e.g. injecting into an open tab) left the toolbar icon inert.
+runSafely('panel behavior', () => chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }));
+
 chrome.runtime.onInstalled.addListener((details) => {
   logger.info('Extension installed or updated', { reason: details.reason });
   runSafely('install setup', async () => {
@@ -25,7 +29,6 @@ chrome.runtime.onInstalled.addListener((details) => {
     await container.settings.syncSites();
     await container.pageAccess.activateOpenTabs();
     await container.reminders.schedule();
-    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   });
 });
 
