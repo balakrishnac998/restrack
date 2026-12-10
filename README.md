@@ -43,7 +43,7 @@ You need a Mac and Chrome, Brave, Edge, Arc, Vivaldi or Chromium. No coding need
 
 1. Click the Restrack icon, then **Profile**, and add your details: name, contact details, work authorization, salary expectations and so on.
 2. Open a job application and press **Alt+Shift+R**, or click the Restrack icon.
-3. In the **Fill** tab, click **Scan this application**, check the values, and click **Fill**. Nothing is submitted for you; you always press Submit yourself.
+3. In the **Fill** tab, click **Scan this application**. Your profile details go onto the page straight away. Answer the rest in the panel or on the page; the two stay in sync. Nothing is submitted for you; you always press Submit yourself.
 
 On a site Restrack doesn't know yet, **Scan** asks the browser for access to that site once and remembers it.
 

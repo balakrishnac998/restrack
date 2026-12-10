@@ -3,11 +3,13 @@ import { AppError, toAppError, userMessageFor } from '@/shared/errors';
 import { callBackground } from '@/shared/messaging/client';
 import {
   BROADCAST_DATA_CHANGED,
+  BROADCAST_FIELD_EDITED,
   BROADCAST_FORM_CHANGED,
   type BackgroundContracts,
   type BackgroundMessageType,
   type DataChangedBroadcast,
   type DataTopic,
+  type FieldEditedBroadcast,
   type FormChangedBroadcast,
 } from '@/shared/messaging/contracts';
 
@@ -156,15 +158,27 @@ export const formatDate = (timestamp: number | undefined): string =>
     ? new Date(timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
     : '—';
 
-export const useFormChanged = (tabId: number, onChange: () => void): void => {
-  const callback = useRef(onChange);
-  callback.current = onChange;
+type TabBroadcast = FormChangedBroadcast | FieldEditedBroadcast;
+
+const useTabBroadcast = <B extends TabBroadcast>(
+  type: B['type'],
+  tabId: number,
+  onMessage: (broadcast: B) => void,
+): void => {
+  const callback = useRef(onMessage);
+  callback.current = onMessage;
   useEffect(() => {
     const listener = (message: unknown) => {
-      const broadcast = message as FormChangedBroadcast;
-      if (broadcast?.type === BROADCAST_FORM_CHANGED && broadcast.tabId === tabId) callback.current();
+      const broadcast = message as B;
+      if (broadcast?.type === type && broadcast.tabId === tabId) callback.current(broadcast);
     };
     chrome.runtime.onMessage.addListener(listener);
     return () => chrome.runtime.onMessage.removeListener(listener);
-  }, [tabId]);
+  }, [type, tabId]);
 };
+
+export const useFormChanged = (tabId: number, onChange: () => void): void =>
+  useTabBroadcast<FormChangedBroadcast>(BROADCAST_FORM_CHANGED, tabId, () => onChange());
+
+export const useFieldEdited = (tabId: number, onEdit: (edit: FieldEditedBroadcast) => void): void =>
+  useTabBroadcast<FieldEditedBroadcast>(BROADCAST_FIELD_EDITED, tabId, onEdit);

@@ -57,6 +57,16 @@ describe('FieldClassifier', () => {
     expect(result).toEqual({ kind: FieldClass.Fact, key: FactKey.RequiresSponsorship });
   });
 
+  it('treats a residency question about work authorization as the fact', () => {
+    const result = classifier.classify(
+      field({
+        label: 'Are you currently a resident of one of the EU countries with valid work authorization?',
+        kind: FieldKind.Select,
+      }),
+    );
+    expect(result).toEqual({ kind: FieldClass.Fact, key: FactKey.WorkAuthorization });
+  });
+
   it('routes cover letters to questions', () => {
     expect(classifier.classify(field({ label: 'Cover letter', kind: FieldKind.TextArea })).kind).toBe(
       FieldClass.Question,

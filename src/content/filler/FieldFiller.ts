@@ -1,8 +1,13 @@
 import type { FillInstruction, FillOutcome, FilePayload } from '@/shared/types/fill';
 import type { Logger } from '@/shared/logging/logger';
 import { findByFieldId } from '../dom/domUtils';
+import { FillError } from '../handlers/FieldHandler';
 import type { FieldScanner } from '../scanner/FieldScanner';
 import type { FillHistory } from './FillHistory';
+
+const FIELD_GONE = 'This field is no longer on the page. Rescan if the form changed.';
+const FIELD_UNSUPPORTED = "Restrack can't fill this kind of field. Use Copy and paste it on the page.";
+const FIELD_REFUSED = "The page didn't accept this value. Set it on the page.";
 
 const errorReason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -45,17 +50,16 @@ export class FieldFiller {
   ): Promise<FillOutcome> {
     const fieldId = instruction.ref.fieldId;
     const element = findByFieldId(fieldId);
-    if (!element) return { fieldId, ok: false, reason: 'Field is no longer on the page' };
+    if (!element) return { fieldId, ok: false, reason: FIELD_GONE };
     const handler = this.scanner.handlerFor(element);
-    if (!handler) return { fieldId, ok: false, reason: 'Unsupported field type' };
+    if (!handler) return { fieldId, ok: false, reason: FIELD_UNSUPPORTED };
     this.history.record(batchId, fieldId, handler.capture(element));
     try {
       await handler.fill(element, instruction.value, instruction.file, instruction.fallbacks);
       return { fieldId, ok: true };
     } catch (error) {
-      const reason = errorReason(error);
-      this.logger.warn('Field fill failed', { fieldId, kind: handler.kind, reason });
-      return { fieldId, ok: false, reason };
+      this.logger.warn('Field fill failed', { fieldId, kind: handler.kind, reason: errorReason(error) });
+      return { fieldId, ok: false, reason: error instanceof FillError ? error.message : FIELD_REFUSED };
     }
   }
 }

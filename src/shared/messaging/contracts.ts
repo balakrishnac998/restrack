@@ -18,13 +18,16 @@ import type {
   CapturedSubmission,
   DuplicateHit,
   FieldDescriptor,
+  FieldEdit,
   FieldMarks,
   FieldRef,
   FillInstruction,
   FillOutcome,
   FillPlan,
   FillPlanItem,
+  FillScan,
   FilePayload,
+  FrameOutcome,
   PageJobSnapshot,
 } from '../types/fill';
 import type { ChatSession } from '../types/chat';
@@ -127,11 +130,12 @@ export interface BackgroundContracts {
   'answers/delete': Contract<{ id: string }, void>;
   'memory/remember': Contract<RememberRequest, void>;
   'fill/plan': Contract<{ tabId: number }, FillPlan>;
+  'fill/scan': Contract<{ tabId: number }, FillScan>;
   'fill/draft': Contract<DraftRequest, { text: string }>;
   'fill/preview-prompt': Contract<DraftRequest, { prompt: string }>;
-  'fill/apply': Contract<{ tabId: number; instructions: FillInstruction[] }, FillOutcome[]>;
+  'fill/apply': Contract<{ tabId: number; instructions: FillInstruction[] }, FrameOutcome[]>;
   'fill/quick-facts': Contract<{ tabId: number }, { filled: number; pending: number }>;
-  'fill/undo': Contract<{ tabId: number }, FillOutcome[]>;
+  'fill/undo': Contract<{ tabId: number }, FrameOutcome[]>;
   'fill/reveal': Contract<{ tabId: number; ref: FieldRef }, void>;
   'fill/take-field-request': Contract<{ tabId: number }, { ref?: FieldRef }>;
   'page/loaded': Contract<void, void>;
@@ -150,6 +154,7 @@ export interface BackgroundContracts {
   'applications/explain-gaps': Contract<{ id: string }, { text: string }>;
   'submission/record': Contract<CapturedSubmission, { applicationId?: string }>;
   'form/changed': Contract<{ fields: number }, void>;
+  'form/field-edited': Contract<FieldEdit, void>;
   'usage/list': Contract<void, UsageRecord[]>;
   'logs/list': Contract<void, LogEntry[]>;
   'backup/export': Contract<{ passphrase: string }, { content: string }>;
@@ -195,9 +200,17 @@ export type Result<T> =
 export const BROADCAST_DATA_CHANGED = 'broadcast/data-changed';
 export const BROADCAST_FORM_CHANGED = 'broadcast/form-changed';
 
+export const BROADCAST_FIELD_EDITED = 'broadcast/field-edited';
+
 export interface FormChangedBroadcast {
   readonly type: typeof BROADCAST_FORM_CHANGED;
   readonly tabId: number;
+}
+
+export interface FieldEditedBroadcast extends FieldEdit {
+  readonly type: typeof BROADCAST_FIELD_EDITED;
+  readonly tabId: number;
+  readonly frameId: number;
 }
 
 export enum DataTopic {

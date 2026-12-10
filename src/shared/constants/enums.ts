@@ -150,6 +150,7 @@ export enum PlanItemKind {
   Fact = 'fact',
   KnownQuestion = 'knownQuestion',
   OpenQuestion = 'openQuestion',
+  ChoiceQuestion = 'choiceQuestion',
   Resume = 'resume',
   Skill = 'skill',
 }

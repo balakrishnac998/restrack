@@ -1,11 +1,13 @@
 import { FieldKind, SkillQuestionKind } from '@/shared/constants/enums';
 import {
   GENERIC_EXPERIENCE_SUBJECT,
+  NON_SKILL_SUBJECT,
   SKILL_HAS_PATTERN,
   SKILL_SUBJECT_PATTERN,
   SKILL_YEARS_PATTERN,
   SKILLS_LIST_PATTERN,
 } from '@/shared/constants/skills';
+import { SKILL_SUBJECT_MAX_WORDS } from '@/shared/constants/limits';
 import type { FieldDescriptor } from '@/shared/types/fill';
 import { countWords, normalizeWhitespace } from '@/shared/utils/text';
 import { QUESTION_MIN_WORDS } from '../classification/fieldRules';
@@ -55,7 +57,8 @@ export class SkillQuestionClassifier {
     const known = skills.mentionedIn(label).sort((left, right) => right.name.length - left.name.length)[0];
     if (known) return known.name;
     const phrase = SKILL_SUBJECT_PATTERN.exec(label)?.[1]?.trim();
-    if (!phrase || GENERIC_EXPERIENCE_SUBJECT.test(phrase)) return undefined;
-    return phrase;
+    if (!phrase || GENERIC_EXPERIENCE_SUBJECT.test(phrase) || NON_SKILL_SUBJECT.test(phrase))
+      return undefined;
+    return countWords(phrase) <= SKILL_SUBJECT_MAX_WORDS ? phrase : undefined;
   }
 }

@@ -55,6 +55,18 @@ export interface FillPlan {
   readonly duplicates: readonly DuplicateHit[];
 }
 
+/** A fresh plan plus the outcomes of the profile values Restrack wrote straight away. */
+export interface FillScan {
+  readonly plan: FillPlan;
+  readonly outcomes: readonly FrameOutcome[];
+}
+
+/** A value the user typed or picked on the page itself, reported so the side panel can follow it. */
+export interface FieldEdit {
+  readonly fieldId: string;
+  readonly value: string;
+}
+
 export interface FillInstruction {
   readonly ref: FieldRef;
   readonly value: string;
@@ -72,6 +84,11 @@ export interface FillOutcome {
   readonly fieldId: string;
   readonly ok: boolean;
   readonly reason?: string;
+}
+
+/** A field outcome as the background reports it, with the frame the field lives in. */
+export interface FrameOutcome extends FillOutcome {
+  readonly frameId: number;
 }
 
 export interface DuplicateHit {

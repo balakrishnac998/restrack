@@ -69,7 +69,8 @@ Salary, work authorization, notice period and similar answers differ by country.
 - [P] Support for multi-step wizards (LinkedIn Easy Apply, Workday): fill again when the next step appears.
 - [P] Keyboard shortcuts, for example `Alt+Shift+F` to fill and `Alt+Shift+S` to save the application.
 - On-page marks: filled fields are outlined green and required fields still empty amber. Clicking a field's name in the side panel scrolls to it on the page.
-- **Undo last fill** (side panel and on-page launcher) puts the fields changed by the most recent Fill back as they were. File inputs go back to their previous file or are cleared. Custom comboboxes are best effort.
+- **Two-way sync.** Scanning fills profile facts and remembered Yes/No and dropdown picks at once. After that, a change in the side panel goes to the page as soon as it is committed, and what the user types or picks on the page shows up in the side panel. AI drafts wait for "Use this answer". Yes/No and other short choice questions are answered with buttons; the answer is remembered from the submission.
+- **Undo last change** (side panel and on-page launcher) puts the fields changed by the most recent write back as they were. File inputs go back to their previous file or are cleared. Custom comboboxes are best effort.
 - Toolbar badge per tab: `!` when you applied to the same company before (checked on page load from page data only, never with AI), otherwise the number of required fields still empty after a scan or fill.
 - Right-click on an editable field: "Draft answer for this field" (opens the side panel, scans, and drafts that question) and "Fill known details".
 - Every answer in the side panel has a Copy button, for fields the filler can't reach.

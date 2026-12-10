@@ -74,6 +74,7 @@ export class Overlay {
     const toggle = document.createElement('button');
     toggle.className = 'toggle';
     toggle.title = APP_NAME;
+    toggle.setAttribute('aria-label', `${APP_NAME} menu`);
     toggle.textContent = 'R';
     toggle.addEventListener('click', () => {
       menu.hidden = !menu.hidden;
@@ -92,10 +93,10 @@ export class Overlay {
         },
       },
       {
-        label: 'Undo last fill',
+        label: 'Undo last change',
         run: async () => {
           const restored = await this.background.send('fill/undo', { tabId: SENDER_TAB });
-          return restored && `Restored ${restored.filter((outcome) => outcome.ok).length} field(s).`;
+          return restored && `Put back ${restored.filter((outcome) => outcome.ok).length} field(s).`;
         },
       },
       {

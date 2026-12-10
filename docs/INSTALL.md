@@ -15,7 +15,7 @@ Restrack works on macOS with Chrome, Brave, Edge, Arc, Vivaldi or Chromium. An A
 
 1. Click the Restrack icon and choose **Profile**.
 2. Add your facts (contact details, work authorization, salary by country, notice period and so on), your addresses, skills and stories.
-3. Open a job application and press **Alt+Shift+R**. In the **Fill** tab, click **Scan this application**, review, then click **Fill**.
+3. Open a job application and press **Alt+Shift+R**. In the **Fill** tab, click **Scan this application**. Your profile details go onto the page straight away; answer the rest in the panel or on the page, and they stay in sync.
 
 ## 3. Optional: turn on AI
 
@@ -55,4 +55,4 @@ Stored keys stay in your Keychain under **dev.restrack.provider-keys** until you
 | "Keychain helper is not installed" | Run `install.sh` again and restart the browser. |
 | macOS blocks the Keychain helper | Allow it in **System Settings → Privacy & Security**, then try again. |
 | Touch ID prompt every time | Your browser session ended, or you pressed **Lock now**. This is expected. |
-| A field was filled wrongly | Click **Undo last fill**, or fix it on the page. Restrack records what you actually submit. |
+| A field was filled wrongly | Click **Undo last change**, or fix it on the page. Restrack records what you actually submit. |

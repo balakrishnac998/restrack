@@ -45,9 +45,16 @@ export const Button = ({
       className,
     )}
     disabled={disabled || busy}
+    aria-busy={busy || undefined}
     {...rest}
   >
-    {busy ? '…' : children}
+    {busy && (
+      <span
+        aria-hidden="true"
+        className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent"
+      />
+    )}
+    {children}
   </button>
 );
 
@@ -145,6 +152,38 @@ export const Select = <T extends string>({
   </select>
 );
 
+export const ChoiceButtons = ({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+  label: string;
+}) => (
+  <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+    {options.map((option) => (
+      <button
+        key={option}
+        type="button"
+        aria-pressed={value === option}
+        onClick={() => onChange(option)}
+        className={cx(
+          'focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 focus-visible:outline-none',
+          'rounded-md border px-3 py-1.5 text-sm font-medium transition',
+          value === option
+            ? 'border-brand-600 bg-brand-600 text-white'
+            : 'border-slate-300 bg-white text-slate-700 hover:border-brand-500 hover:text-brand-700',
+        )}
+      >
+        {option}
+      </button>
+    ))}
+  </div>
+);
+
 export enum Tone {
   Neutral = 'neutral',
   Info = 'info',
@@ -179,11 +218,17 @@ export const Banner = ({
   onClose?: () => void;
 }) => (
   <div
+    role={tone === Tone.Danger ? 'alert' : 'status'}
     className={cx('flex items-start justify-between gap-2 rounded-md px-3 py-2 text-sm', BADGE_TONES[tone])}
   >
     <div>{children}</div>
     {onClose && (
-      <button type="button" className="text-xs opacity-70 hover:opacity-100" onClick={onClose}>
+      <button
+        type="button"
+        aria-label="Dismiss"
+        className="text-xs opacity-70 hover:opacity-100"
+        onClick={onClose}
+      >
         ✕
       </button>
     )}

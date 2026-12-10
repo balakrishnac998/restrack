@@ -155,6 +155,18 @@ describe('SkillFieldPlanner', () => {
     ).toMatchObject({ state: PlanItemState.NeedsInput });
   });
 
+  it('does not mistake possessive or long phrases for a skill', () => {
+    const options = ['Yes', 'No'];
+    for (const label of [
+      'Do you use AI coding tools (e.g. Claude Code, Cursor, Codex) in your daily development work?',
+      'Have you worked on customer-facing products at a product or SaaS company for several years?',
+    ]) {
+      expect(
+        planner.plan(field({ kind: FieldKind.RadioGroup, label, options }), SKILLS, jobText),
+      ).toBeUndefined();
+    }
+  });
+
   it('fills skills lists with job-relevant skills first', () => {
     expect(planner.plan(field({ kind: FieldKind.Text, label: 'Skills' }), SKILLS, jobText)?.value).toBe(
       'PostgreSQL, Kafka, JavaScript, C++, Java',
