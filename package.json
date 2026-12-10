@@ -1,7 +1,7 @@
 {
   "name": "restrack",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Bring-your-own-key job application assistant: form filling, answer memory and application tracking, all local.",
   "type": "module",
   "scripts": {

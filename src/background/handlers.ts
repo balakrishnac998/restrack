@@ -55,6 +55,7 @@ export const createHandlers = (c: Container): HandlerMap<BackgroundContracts> =>
   'memory/remember': (request) => c.fill.remember(request),
 
   'fill/plan': ({ tabId }) => c.fill.plan(tabId),
+  'fill/scan': ({ tabId }) => c.fill.scan(tabId),
   'fill/draft': (request) => c.answers.draft(request),
   'fill/preview-prompt': (request) => c.answers.previewPrompt(request),
   'fill/apply': ({ tabId, instructions }) => c.fill.apply(tabId, instructions),
@@ -79,6 +80,7 @@ export const createHandlers = (c: Container): HandlerMap<BackgroundContracts> =>
   'applications/match': ({ id }) => c.insights.match(id),
   'applications/explain-gaps': ({ id }) => c.insights.explainGaps(id),
   'form/changed': (_change, sender) => c.broadcaster.formChanged(sender.tab?.id),
+  'form/field-edited': (edit, sender) => c.broadcaster.fieldEdited(sender.tab?.id, sender.frameId, edit),
   'submission/record': (captured, sender) => c.applications.recordSubmission(captured, sender.tab?.id),
 
   'usage/list': () => c.usage.list(),

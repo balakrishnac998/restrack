@@ -1,12 +1,14 @@
 import { FieldKind } from '@/shared/constants/enums';
 import { COMBOBOX_OPTION_WAIT_MS, COMBOBOX_POLL_MS } from '@/shared/constants/limits';
+import { PICK_IT_YOURSELF } from '@/shared/constants/fields';
 import { MULTI_VALUE_SEPARATOR } from '@/shared/constants/skills';
 import type { FilePayload } from '@/shared/types/fill';
 import { base64ToBytes } from '@/shared/utils/encoding';
 import { OptionMatcher } from '@/core/options/OptionMatcher';
 import { delay } from '@/shared/utils/async';
-import { isVisible, queryAllDeep, setNativeValue, textOf } from '../dom/domUtils';
+import { ensureFieldId, isVisible, queryAllDeep, setNativeValue, textOf } from '../dom/domUtils';
 import { FillError, type FieldHandler, type FieldTraits, type Restorer } from './FieldHandler';
+import { radioOptionLabel } from './radioOptionLabel';
 
 const optionMatcher = new OptionMatcher();
 
@@ -35,8 +37,9 @@ const dispatchChange = (element: Element): void => {
   element.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
 };
 
-const noMatchReason = (value: string): string =>
-  `No option matches "${value}". Pick it on the page; Restrack remembers your choice after you submit.`;
+const NO_RESUME = 'No resume in your persona. Add one in Profile, or attach it on the page.';
+
+const noMatchReason = (value: string): string => `None of the options match “${value}”. ${PICK_IT_YOURSELF}`;
 
 const firstMatch = (candidates: readonly string[], options: readonly string[]): string | undefined => {
   for (const candidate of candidates) {
@@ -47,11 +50,8 @@ const firstMatch = (candidates: readonly string[], options: readonly string[]): 
 };
 
 const TRUTHY = /^(yes|true|checked|1|y|on)$/i;
-
-const radioLabel = (radio: HTMLInputElement): string => {
-  const labelled = radio.labels?.[0];
-  return textOf(labelled) || radio.getAttribute('aria-label') || radio.value;
-};
+const RADIO_SELECTOR = 'input[type="radio"]';
+const RADIO_GROUP_SELECTOR = '[role="radiogroup"], fieldset';
 
 const maxLengthOf = (element: HTMLInputElement | HTMLTextAreaElement): number | undefined =>
   element.maxLength > 0 ? element.maxLength : undefined;
@@ -185,22 +185,23 @@ export class RadioGroupHandler implements FieldHandler {
 
   groupKey(element: Element): string | undefined {
     const radio = element as HTMLInputElement;
-    return radio.name ? `radio:${radio.form?.id ?? ''}:${radio.name}` : undefined;
+    if (radio.name) return `radio:${radio.form?.id ?? ''}:${radio.name}`;
+    const group = radio.closest(RADIO_GROUP_SELECTOR);
+    return group ? `radio-group:${ensureFieldId(group)}` : undefined;
   }
 
   groupContainer(element: Element): Element | undefined {
-    return (
-      element.closest('[role="radiogroup"], fieldset') ?? element.parentElement?.parentElement ?? undefined
-    );
+    return element.closest(RADIO_GROUP_SELECTOR) ?? element.parentElement?.parentElement ?? undefined;
   }
 
   traits(element: Element): FieldTraits {
     const radios = this.radios(element as HTMLInputElement);
+    const label = this.labeler(element);
     const checked = radios.find((radio) => radio.checked);
     return {
       kind: this.kind,
-      options: radios.map(radioLabel),
-      currentValue: checked ? radioLabel(checked) : '',
+      options: radios.map(label),
+      currentValue: checked ? label(checked) : '',
     };
   }
 
@@ -211,8 +212,9 @@ export class RadioGroupHandler implements FieldHandler {
     fallbacks?: readonly string[],
   ): Promise<void> {
     const radios = this.radios(element as HTMLInputElement);
-    const choice = firstMatch([value, ...(fallbacks ?? [])], radios.map(radioLabel));
-    const target = radios.find((radio) => radioLabel(radio) === choice);
+    const label = this.labeler(element);
+    const choice = firstMatch([value, ...(fallbacks ?? [])], radios.map(label));
+    const target = radios.find((radio) => label(radio) === choice);
     if (!target) throw new FillError(noMatchReason(value));
     target.click();
   }
@@ -232,11 +234,20 @@ export class RadioGroupHandler implements FieldHandler {
     };
   }
 
+  private labeler(element: Element): (radio: HTMLInputElement) => string {
+    const container = this.groupContainer(element);
+    const question = textOf(container?.querySelector('legend'));
+    return (radio) => radioOptionLabel(radio, question);
+  }
+
   private radios(radio: HTMLInputElement): HTMLInputElement[] {
-    if (!radio.name) return [radio];
+    if (!radio.name) {
+      const group = radio.closest(RADIO_GROUP_SELECTOR);
+      return group ? [...group.querySelectorAll<HTMLInputElement>(RADIO_SELECTOR)] : [radio];
+    }
     const root = radio.form ?? (radio.getRootNode() as Document | ShadowRoot);
     return [
-      ...root.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(radio.name)}"]`),
+      ...root.querySelectorAll<HTMLInputElement>(`${RADIO_SELECTOR}[name="${CSS.escape(radio.name)}"]`),
     ];
   }
 }
@@ -285,7 +296,7 @@ export class FileHandler implements FieldHandler {
   }
 
   async fill(element: Element, _value: string, file?: FilePayload): Promise<void> {
-    if (!file) throw new FillError('No file to attach');
+    if (!file) throw new FillError(NO_RESUME);
     const input = element as HTMLInputElement;
     const transfer = new DataTransfer();
     transfer.items.add(new File([base64ToBytes(file.dataBase64)], file.name, { type: file.mime }));

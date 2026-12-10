@@ -14,7 +14,7 @@ const EDIT_EVENTS = ['input', 'change'] as const;
 
 const OUTLINE_BY_MARK: Readonly<Record<FieldMark, string>> = {
   [FieldMark.Filled]: '2px solid #16a34a',
-  [FieldMark.Attention]: '2px solid #f59e0b',
+  [FieldMark.Attention]: '2px dashed #f59e0b',
 };
 const REVEAL_OUTLINE = '3px solid #4f46e5';
 

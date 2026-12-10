@@ -106,3 +106,65 @@ export const ADDRESS_FACT_KEYS: ReadonlySet<FactKey> = new Set(
     (definition) => definition.key,
   ),
 );
+
+/**
+ * Other ways forms ask for a saved detail, used by `ProfileFieldMatcher` when the field rules miss.
+ * Sensitive facts (`neverAiAnswered`) are left out on purpose: they are matched only by the rules.
+ * Single words that mean different things on different forms (such as "title") are left out too.
+ */
+export const FACT_LABEL_ALIASES: Readonly<Partial<Record<FactKey, readonly string[]>>> = {
+  [FactKey.FirstName]: ['given name', 'forename'],
+  [FactKey.LastName]: ['surname', 'family name'],
+  [FactKey.FullName]: ['legal name', 'candidate name', 'applicant name'],
+  [FactKey.PreferredName]: ['nickname', 'name you go by'],
+  [FactKey.Email]: ['email address', 'e mail', 'mail id'],
+  [FactKey.Phone]: [
+    'phone number',
+    'mobile',
+    'mobile number',
+    'cell',
+    'cell phone',
+    'contact number',
+    'telephone',
+    'whatsapp number',
+  ],
+  [FactKey.City]: ['town', 'city of residence'],
+  [FactKey.State]: ['province', 'region'],
+  [FactKey.PostalCode]: ['zip', 'zip code', 'pin code', 'postcode'],
+  [FactKey.Country]: ['country', 'residing country'],
+  [FactKey.CurrentLocation]: ['location', 'based in', 'where are you based'],
+  [FactKey.LinkedInUrl]: ['linkedin', 'linkedin profile'],
+  [FactKey.GitHubUrl]: ['github', 'github profile'],
+  [FactKey.PortfolioUrl]: ['portfolio', 'portfolio link', 'work samples'],
+  [FactKey.WebsiteUrl]: ['personal website', 'blog'],
+  [FactKey.CurrentCompany]: [
+    'current employer',
+    'company name',
+    'employer name',
+    'organization',
+    'organisation',
+  ],
+  [FactKey.CurrentTitle]: [
+    'job title',
+    'designation',
+    'current role',
+    'current position',
+    'current designation',
+  ],
+  [FactKey.TotalExperienceYears]: [
+    'years of experience',
+    'total experience',
+    'work experience',
+    'overall experience',
+    'experience in years',
+  ],
+  [FactKey.HighestEducation]: ['highest degree', 'degree', 'qualification', 'education level'],
+  [FactKey.University]: ['college', 'institution', 'alma mater', 'school name'],
+  [FactKey.GraduationYear]: ['year of graduation', 'passing year', 'graduated in'],
+  [FactKey.NoticePeriod]: ['notice period', 'joining time'],
+  [FactKey.EarliestStartDate]: ['start date', 'available from', 'joining date', 'date available'],
+  [FactKey.CurrentCompensation]: ['current salary', 'current ctc', 'current pay'],
+  [FactKey.ExpectedCompensation]: ['expected salary', 'expected ctc', 'salary expectation', 'desired salary'],
+  [FactKey.WillingToRelocate]: ['relocation', 'open to relocation', 'willing to relocate'],
+  [FactKey.PreferredWorkMode]: ['work mode', 'work arrangement', 'remote preference'],
+};

@@ -37,5 +37,7 @@ export const SKILL_YEARS_PATTERN =
 export const SKILL_HAS_PATTERN =
   /^(do|have|are|did) you\b.*\b(experience|worked|work|used|use|familiar|proficient|knowledge|skilled|know)\b/;
 export const SKILL_SUBJECT_PATTERN = /.*\b(?:with|in|using|of|on)\s+([^?()]+?)\s*(?:\?|\(|$)/;
+export const NON_SKILL_SUBJECT =
+  /^(your|my|our|their|his|her|its|a|an|the|this|that|these|those|any|some|one|all|more|other|such)\b/;
 export const GENERIC_EXPERIENCE_SUBJECT =
   /^(the )?(experience|software|engineering|development|industry|relevant|professional|total|overall|work|this (role|field|position|industry)|the field|similar roles?|a similar role|years?)\b/;

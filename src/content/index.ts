@@ -14,6 +14,7 @@ import { ExtensionLifetime } from './runtime/ExtensionLifetime';
 import { FieldScanner } from './scanner/FieldScanner';
 import { FormStepWatcher } from './steps/FormStepWatcher';
 import { SubmissionWatcher } from './submission/SubmissionWatcher';
+import { FieldEditWatcher } from './sync/FieldEditWatcher';
 
 const globalScope = globalThis as Record<string, unknown>;
 
@@ -29,6 +30,7 @@ const bootstrap = (lifetime: ExtensionLifetime): void => {
   const overlay = new Overlay(background);
   const submissions = new SubmissionWatcher(scanner, background, logger);
   const steps = new FormStepWatcher(scanner, background, logger);
+  const edits = new FieldEditWatcher(scanner, background, logger);
 
   const router = new MessageRouter<ContentContracts>(logger);
   router.registerAll({
@@ -48,10 +50,12 @@ const bootstrap = (lifetime: ExtensionLifetime): void => {
 
   submissions.start();
   steps.start();
+  edits.start();
   contextField.start();
   lifetime.onEnd(() => {
     submissions.stop();
     steps.stop();
+    edits.stop();
     contextField.stop();
     marker.clear();
     overlay.unmount();
