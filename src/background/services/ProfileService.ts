@@ -131,7 +131,11 @@ export class ProfileService {
       await this.repos.addresses.putMany(demoted);
     }
     const saved = await this.save(this.repos.addresses, { ...address, isDefault, updatedAt: now() });
-    this.logger.info('Address saved', { country: saved.countryCode, isDefault });
+    this.logger.info('Address saved', {
+      country: saved.countryCode,
+      isDefault,
+      regionIds: saved.regionIds ?? [],
+    });
     return saved;
   }
 

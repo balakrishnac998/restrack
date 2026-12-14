@@ -105,7 +105,13 @@ const AddressReview = ({ proposed, saved }: { proposed: Address; saved: readonly
       />
       {choice === ValueImportChoice.Imported && (
         <AddressEditor
-          initial={{ ...proposed, id: existing.id, label: existing.label, isDefault: existing.isDefault }}
+          initial={{
+            ...proposed,
+            id: existing.id,
+            label: existing.label,
+            isDefault: existing.isDefault,
+            ...(existing.regionIds ? { regionIds: existing.regionIds } : {}),
+          }}
           saveLabel="Update saved address"
           onSaved={() => setDone(true)}
         />

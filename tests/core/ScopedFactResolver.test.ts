@@ -94,6 +94,28 @@ describe('ScopedFactResolver', () => {
     expect(resolver.resolve(FactKey.Phone).value).toBe('+91 98450 00000');
   });
 
+  it('uses an address that covers the job region before the default address', () => {
+    const resolver = resolverFor('FR', [home, { ...us, regionIds: [europe.id] }]);
+    expect(resolver.resolve(FactKey.City).value).toBe('San Francisco');
+    expect(resolver.resolve(FactKey.CurrentLocation).value).toBe('San Francisco, CA, United States');
+    expect(resolver.resolve(FactKey.Phone).value).toBe('+1 415 555 0100');
+  });
+
+  it('prefers the job country address over one that covers its region', () => {
+    const resolver = new ScopedFactResolver(
+      facts,
+      [{ id: 'asia', name: 'Asia', countryCodes: ['IN'] }],
+      { workMode: WorkMode.Onsite, countryCode: 'IN' },
+      [{ ...us, regionIds: ['asia'] }, home],
+    );
+    expect(resolver.resolve(FactKey.City).value).toBe('Bengaluru');
+  });
+
+  it('ignores region addresses for countries outside those regions', () => {
+    const resolver = resolverFor('GB', [home, { ...us, regionIds: [europe.id] }]);
+    expect(resolver.resolve(FactKey.City).value).toBe('Bengaluru');
+  });
+
   it('marks empty parts of an existing address as blank rather than missing', () => {
     const resolution = resolverFor('IN').resolve(FactKey.AddressLine2);
     expect(resolution.value).toBeUndefined();

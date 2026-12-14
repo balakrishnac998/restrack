@@ -44,6 +44,12 @@ export class GeographyResolver {
     return WorkMode.Unknown;
   }
 
+  static regionIdsFor(regions: readonly Region[], countryCode: string | undefined): ReadonlySet<string> {
+    if (!countryCode) return new Set();
+    const code = countryCode.toUpperCase();
+    return new Set(regions.filter((region) => region.countryCodes.includes(code)).map((region) => region.id));
+  }
+
   regionFor(countryCode: string | undefined): Region | undefined {
     if (!countryCode) return undefined;
     return this.regions.find((region) => region.countryCodes.includes(countryCode.toUpperCase()));

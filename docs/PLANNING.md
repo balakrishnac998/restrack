@@ -37,7 +37,7 @@ Legend: **[R]** = you asked for it, **[P]** = my proposal (accept or reject in r
 
 ### 2.2 Profile and context
 - [R] **Facts:** absolute values such as name, email, links, work authorization, sponsorship, notice period, current CTC and expected salary, and optional EEO answers.
-- [R] **Address book:** one address per country, each with its own phone number, and a default. Forms get the address for the job's country, otherwise the default.
+- [R] **Address book:** one address per country, each with its own phone number, and a default. An address can also cover regions. Forms get the address for the job's country, then one covering the job's region, otherwise the default.
 - [R] **Narratives:** subjective items such as work experiences, projects, achievements, skills, education, and a short "about me". Each is a separate, taggable entry so the AI receives only what is relevant.
 - [R] The user can edit any item directly, or click **"Save to profile"** on an AI-generated answer to turn it into a fact or narrative.
 - [P] **Resume import:** the user uploads a PDF or DOCX, the AI extracts facts and narratives, and the user reviews them before they are saved. The resume file is stored for upload fields.
@@ -384,7 +384,7 @@ Architecture: a provider-neutral `AgentLoop` runs a manual tool loop (send → r
 | Store | Key fields |
 |---|---|
 | `facts` | id, key (enum `FactKey` or custom), value (string or `MoneyValue`), scope (`Global`/`Region`/`Country`), scopeRef? (regionId or ISO 3166-1 alpha-2 country code), personaId?, updatedAt |
-| `addresses` | id, label, countryCode (ISO 3166-1 alpha-2, one address per country), line1, line2?, city, state?, postalCode?, phone?, isDefault, updatedAt |
+| `addresses` | id, label, countryCode (ISO 3166-1 alpha-2, one address per country), line1, line2?, city, state?, postalCode?, phone?, regionIds? (regions this address also covers), isDefault, updatedAt |
 | `skills` | id, name, group?, years?, level? (`Beginner`/`Intermediate`/`Advanced`/`Expert`), updatedAt |
 | `regions` | id, name, countryCodes[] (ISO 3166-1 alpha-2), isDefault |
 | `narratives` | id, type (`Experience`/`Project`/`Achievement`/`Education`/`About`), title, body, tags[], personaId?, updatedAt |
@@ -437,7 +437,7 @@ Dropped (decision 13.2). An application record holds the job URL, the job detail
 12. **Default regions:** India, US, UK, EU, Canada, Singapore, UAE, Australia and Remote-Global ship as editable defaults.
 13. ~~Personas vs. geography~~ **Decided:** facts are scoped by country and region only in v1.
 14. ~~Agent mode~~ **Decided:** the Assistant chat with tools (section 9.2) is part of v1, built as Phase 8.
-15. ~~Address and phone~~ **Decided:** an address book with one address per country, each with its own phone number, and one default. The address for the job's country is used, otherwise the default. Country and current location follow that address.
+15. ~~Address and phone~~ **Decided:** an address book with one address per country, each with its own phone number, and one default. The address for the job's country is used, then one marked as covering the job's region, otherwise the default. Country and current location follow that address.
 16. ~~Skills~~ **Decided:** a skill list with one entry per skill, each with an optional group, years and level. It fills skills fields and answers "years with X" and "Do you know X?" questions. When a skill or its years are missing, the user is asked; nothing is guessed. Drafts only see the skills that the job mentions.
 
 ---

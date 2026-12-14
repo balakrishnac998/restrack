@@ -3,6 +3,7 @@ import { AppRoute } from '@/shared/constants/app';
 import { factDefinitionFor } from '@/shared/constants/facts';
 import { DataTopic } from '@/shared/messaging/contracts';
 import type { FillPlanItem } from '@/shared/types/fill';
+import { GeographyResolver } from '@/core/geography/GeographyResolver';
 import { AddressBook } from '@/core/profile/AddressBook';
 import { AddressEditor, AddressSummary, blankAddress } from '../components/address';
 import { countryName } from '../components/domain';
@@ -28,9 +29,15 @@ export const MissingAddressCard = ({
 }) => {
   const addresses = useBackground('addresses/list', [DataTopic.Profile]);
   const [mode, setMode] = useState(EditMode.None);
+  const regions = useBackground('regions/list', [DataTopic.Profile]);
   const all = addresses.data ?? [];
-  const current = new AddressBook(all, countryCode).current();
-  const hasJobCountryAddress = all.some((address) => address.countryCode === countryCode);
+  const book = new AddressBook(
+    all,
+    countryCode,
+    GeographyResolver.regionIdsFor(regions.data ?? [], countryCode),
+  );
+  const current = book.current();
+  const hasJobCountryAddress = book.forCountry() !== undefined;
   const fields = [...new Set(items.map((item) => item.factKey && factDefinitionFor(item.factKey).label))]
     .filter(Boolean)
     .join(', ');
