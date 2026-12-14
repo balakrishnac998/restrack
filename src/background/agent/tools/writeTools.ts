@@ -190,6 +190,7 @@ export class SaveAddressTool extends AgentTool<SaveAddressInput> {
       ...optional('state', input.state),
       ...optional('postalCode', input.postal_code),
       ...optional('phone', input.phone),
+      ...(existing?.regionIds ? { regionIds: existing.regionIds } : {}),
     };
     await this.profile.saveAddress(address);
     return `Saved the ${countryCode} address${address.isDefault ? ' as the default' : ''}.`;

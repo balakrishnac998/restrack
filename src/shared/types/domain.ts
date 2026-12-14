@@ -90,6 +90,7 @@ export const AddressSchema = z.object({
   state: z.string().optional(),
   postalCode: z.string().optional(),
   phone: z.string().optional(),
+  regionIds: z.array(z.string()).optional(),
   isDefault: z.boolean(),
   updatedAt: z.number(),
 });

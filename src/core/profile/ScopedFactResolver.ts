@@ -1,6 +1,7 @@
 import { FactKey, FactScope } from '@/shared/constants/enums';
 import { ADDRESS_FACT_KEYS, factDefinitionFor } from '@/shared/constants/facts';
 import type { Address, Fact, FactValue, JobGeography, Region } from '@/shared/types/domain';
+import { GeographyResolver } from '../geography/GeographyResolver';
 import { AddressBook } from './AddressBook';
 
 export interface FactResolution {
@@ -14,6 +15,7 @@ const MISSING: FactResolution = { missingForGeography: false };
 
 export class ScopedFactResolver {
   private readonly addressBook: AddressBook;
+  private readonly jobRegionIds: ReadonlySet<string>;
 
   constructor(
     private readonly facts: readonly Fact[],
@@ -21,7 +23,8 @@ export class ScopedFactResolver {
     private readonly geography: JobGeography | undefined,
     addresses: readonly Address[],
   ) {
-    this.addressBook = new AddressBook(addresses, geography?.countryCode);
+    this.jobRegionIds = GeographyResolver.regionIdsFor(regions, geography?.countryCode);
+    this.addressBook = new AddressBook(addresses, geography?.countryCode, this.jobRegionIds);
   }
 
   resolve(key: FactKey, customLabel?: string): FactResolution {
@@ -47,12 +50,11 @@ export class ScopedFactResolver {
       (fact) => fact.scope === FactScope.Country && fact.scopeRef === countryCode,
     );
     if (byCountry) return byCountry;
-    const regionIds = new Set(
-      this.regions.filter((region) => region.countryCodes.includes(countryCode)).map((region) => region.id),
-    );
     return candidates.find(
       (fact) =>
-        fact.scope === FactScope.Region && fact.scopeRef !== undefined && regionIds.has(fact.scopeRef),
+        fact.scope === FactScope.Region &&
+        fact.scopeRef !== undefined &&
+        this.jobRegionIds.has(fact.scopeRef),
     );
   }
 

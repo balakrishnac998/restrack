@@ -4,9 +4,19 @@ import { callBackground } from '@/shared/messaging/client';
 import type { Address } from '@/shared/types/domain';
 import { newId, now } from '@/shared/utils/ids';
 import { addressLines } from '@/core/profile/AddressBook';
-import { useAction } from '../lib/hooks';
+import { DataTopic } from '@/shared/messaging/contracts';
+import { useAction, useBackground } from '../lib/hooks';
 import { COUNTRY_CHOICES, countryName } from './domain';
-import { Badge, Button, ButtonVariant, ErrorText, Label, Select, TextInput } from './primitives';
+import {
+  Badge,
+  Button,
+  ButtonVariant,
+  ErrorText,
+  Label,
+  MultiChoiceButtons,
+  Select,
+  TextInput,
+} from './primitives';
 
 const DEFAULT_LABEL = 'Home';
 const CHOOSE_COUNTRY = { value: '', label: 'Choose a country' };
@@ -46,6 +56,12 @@ export const AddressEditor = ({
   const text = (field: 'label' | 'line1' | 'city', value: string) => setDraft({ ...draft, [field]: value });
   const optional = (field: OptionalAddressField, value: string) =>
     setDraft(withOptional(draft, field, value));
+  const regions = useBackground('regions/list', [DataTopic.Profile]);
+  const regionChoices = (regions.data ?? []).map((region) => ({ value: region.id, label: region.name }));
+  const setRegionIds = (regionIds: string[]) => {
+    const { regionIds: _previous, ...rest } = draft;
+    setDraft(regionIds.length > 0 ? { ...rest, regionIds } : rest);
+  };
 
   return (
     <div className="flex flex-col gap-2 rounded-md bg-slate-50 p-3">
@@ -98,6 +114,19 @@ export const AddressEditor = ({
           onChange={(event) => optional('phone', event.target.value)}
         />
       </Label>
+      {regionChoices.length > 0 && (
+        <Label
+          text="Also use this address for jobs in"
+          hint="Used when a job's country has no address of its own"
+        >
+          <MultiChoiceButtons
+            label="Regions this address covers"
+            values={draft.regionIds ?? []}
+            choices={regionChoices}
+            onChange={setRegionIds}
+          />
+        </Label>
+      )}
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -133,5 +162,15 @@ export const AddressSummary = ({ address }: { address: Address }) => (
       </div>
     ))}
     {address.phone && <div className="text-slate-500">{address.phone}</div>}
+    {address.regionIds && address.regionIds.length > 0 && <CoveredRegions regionIds={address.regionIds} />}
   </div>
 );
+
+const CoveredRegions = ({ regionIds }: { regionIds: readonly string[] }) => {
+  const regions = useBackground('regions/list', [DataTopic.Profile]);
+  const names = (regions.data ?? [])
+    .filter((region) => regionIds.includes(region.id))
+    .map((region) => region.name);
+  if (names.length === 0) return null;
+  return <div className="text-slate-500">Also used for jobs in: {names.join(', ')}</div>;
+};

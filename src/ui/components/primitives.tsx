@@ -152,6 +152,31 @@ export const Select = <T extends string>({
   </select>
 );
 
+const ToggleButton = ({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) => (
+  <button
+    type="button"
+    aria-pressed={pressed}
+    onClick={onClick}
+    className={cx(
+      'focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 focus-visible:outline-none',
+      'rounded-md border px-3 py-1.5 text-sm font-medium transition',
+      pressed
+        ? 'border-brand-600 bg-brand-600 text-white'
+        : 'border-slate-300 bg-white text-slate-700 hover:border-brand-500 hover:text-brand-700',
+    )}
+  >
+    {children}
+  </button>
+);
+
 export const ChoiceButtons = ({
   value,
   options,
@@ -165,24 +190,40 @@ export const ChoiceButtons = ({
 }) => (
   <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
     {options.map((option) => (
-      <button
-        key={option}
-        type="button"
-        aria-pressed={value === option}
-        onClick={() => onChange(option)}
-        className={cx(
-          'focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 focus-visible:outline-none',
-          'rounded-md border px-3 py-1.5 text-sm font-medium transition',
-          value === option
-            ? 'border-brand-600 bg-brand-600 text-white'
-            : 'border-slate-300 bg-white text-slate-700 hover:border-brand-500 hover:text-brand-700',
-        )}
-      >
+      <ToggleButton key={option} pressed={value === option} onClick={() => onChange(option)}>
         {option}
-      </button>
+      </ToggleButton>
     ))}
   </div>
 );
+
+export const MultiChoiceButtons = <T extends string>({
+  values,
+  choices,
+  onChange,
+  label,
+}: {
+  values: readonly T[];
+  choices: readonly Choice<T>[];
+  onChange: (values: T[]) => void;
+  label: string;
+}) => {
+  const toggle = (value: T) =>
+    onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {choices.map((choice) => (
+        <ToggleButton
+          key={choice.value}
+          pressed={values.includes(choice.value)}
+          onClick={() => toggle(choice.value)}
+        >
+          {choice.label}
+        </ToggleButton>
+      ))}
+    </div>
+  );
+};
 
 export enum Tone {
   Neutral = 'neutral',

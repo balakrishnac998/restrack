@@ -29,17 +29,32 @@ const VALUE_BY_KEY: Readonly<Partial<Record<FactKey, (address: Address) => strin
   [FactKey.CurrentLocation]: addressLocation,
 };
 
+/** Picks the address for a job: its country, then a region that contains it, then the default. */
 export class AddressBook {
   constructor(
     private readonly addresses: readonly Address[],
     private readonly countryCode: string | undefined,
+    private readonly jobRegionIds: ReadonlySet<string> = new Set(),
   ) {}
 
   current(): Address | undefined {
-    const forCountry = this.countryCode
+    return (
+      this.forCountry() ??
+      this.forRegion() ??
+      this.addresses.find((address) => address.isDefault) ??
+      this.addresses[0]
+    );
+  }
+
+  forCountry(): Address | undefined {
+    return this.countryCode
       ? this.addresses.find((address) => address.countryCode === this.countryCode)
       : undefined;
-    return forCountry ?? this.addresses.find((address) => address.isDefault) ?? this.addresses[0];
+  }
+
+  private forRegion(): Address | undefined {
+    if (this.jobRegionIds.size === 0) return undefined;
+    return this.addresses.find((address) => address.regionIds?.some((id) => this.jobRegionIds.has(id)));
   }
 
   value(key: FactKey): string | undefined {
