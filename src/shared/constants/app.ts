@@ -14,6 +14,7 @@ export const StorageKey = {
   FillBatches: 'fillBatches',
   FieldRequests: 'fieldRequests',
   BadgeStates: 'badgeStates',
+  ApplyRuns: 'applyRuns',
 } as const;
 
 export const Command = {

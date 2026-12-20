@@ -51,6 +51,10 @@ export const RADIO_OPTION_LABEL_MAX_CHARS = 120;
 export const FIELD_REVEAL_FLASH_MS = 1_500;
 export const CONTENT_READY_TIMEOUT_MS = 3_000;
 export const CONTENT_READY_POLL_MS = 100;
+export const APPLY_MAX_STEPS = 15;
+export const APPLY_STEP_WAIT_MS = 10_000;
+export const APPLY_STEP_POLL_MS = 500;
+export const APPLY_STEP_SETTLE_MS = 1_000;
 export const COPY_CONFIRMATION_MS = 1_500;
 
 export const APPLICATION_FORM_MIN_FIELDS = 2;

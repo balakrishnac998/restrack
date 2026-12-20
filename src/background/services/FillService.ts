@@ -52,6 +52,9 @@ const SCAN_FILL: FillRule = (item) =>
 /** The "Fill known details" shortcut is an explicit request, so it also attaches the resume. */
 const QUICK_FILL: FillRule = (item) => SCAN_FILL(item) || item.kind === PlanItemKind.Resume;
 
+/** An apply run the user started fills everything Restrack is sure of, including remembered free text. */
+const APPLY_RUN_FILL: FillRule = () => true;
+
 /** A skill-specific answer ("years with Kafka") beats only these generic facts. */
 const SKILL_OVERRIDABLE_FACTS: ReadonlySet<FactKey> = new Set([FactKey.TotalExperienceYears]);
 
@@ -136,6 +139,17 @@ export class FillService {
     const plan = await this.plan(tabId);
     const outcomes = await this.fillReady(tabId, plan, SCAN_FILL);
     this.logger.info('Scan filled known values', {
+      tabId,
+      filled: outcomes.filter((outcome) => outcome.ok).length,
+      failed: outcomes.filter((outcome) => !outcome.ok).length,
+    });
+    return { plan, outcomes };
+  }
+
+  async autoFill(tabId: number): Promise<FillScan> {
+    const plan = await this.plan(tabId);
+    const outcomes = await this.fillReady(tabId, plan, APPLY_RUN_FILL);
+    this.logger.info('Apply run filled known values', {
       tabId,
       filled: outcomes.filter((outcome) => outcome.ok).length,
       failed: outcomes.filter((outcome) => !outcome.ok).length,

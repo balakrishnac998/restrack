@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import { AppRoute } from '@/shared/constants/app';
 import { AiAvailabilityProvider } from '../components/ai';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { navigate } from '../lib/navigation';
 import { App } from './App';
 
@@ -12,9 +13,11 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <AiAvailabilityProvider openSettings={openSettings}>
-        <App />
-      </AiAvailabilityProvider>
+      <ErrorBoundary>
+        <AiAvailabilityProvider openSettings={openSettings}>
+          <App />
+        </AiAvailabilityProvider>
+      </ErrorBoundary>
     </StrictMode>,
   );
 }

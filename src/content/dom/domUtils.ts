@@ -3,6 +3,9 @@ import { normalizeWhitespace } from '@/shared/utils/text';
 
 let fieldCounter = 0;
 
+export const BUTTON_SELECTOR =
+  'button, [role="button"], input[type="submit"], input[type="button"], a[role="button"]';
+
 export const allRoots = (root: Document | ShadowRoot = document): Array<Document | ShadowRoot> => {
   const roots: Array<Document | ShadowRoot> = [root];
   for (const element of root.querySelectorAll('*')) {
@@ -50,3 +53,9 @@ export const setNativeValue = (
   element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   element.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
 };
+
+/** What a button says, from its text, ARIA label or `value`, so icon-only and input buttons count too. */
+export const buttonLabel = (button: Element): string =>
+  normalizeWhitespace(
+    `${textOf(button)} ${button.getAttribute('aria-label') ?? ''} ${(button as HTMLInputElement).value ?? ''}`,
+  );

@@ -1,15 +1,11 @@
-import { FieldKind } from '@/shared/constants/enums';
+import { FieldKind, StepButtonKind } from '@/shared/constants/enums';
+import { StepButtonClassifier } from '@/core/navigation/StepButtonClassifier';
 import type { Logger } from '@/shared/logging/logger';
 import type { CapturedField } from '@/shared/types/fill';
-import { normalizeText } from '@/shared/utils/text';
-import { textOf } from '../dom/domUtils';
+import { BUTTON_SELECTOR, buttonLabel } from '../dom/domUtils';
 import type { BackgroundLink } from '../runtime/BackgroundLink';
 import type { FieldScanner } from '../scanner/FieldScanner';
 
-const SUBMIT_TEXT = /\b(submit|send application|apply now|finish|complete application)\b/;
-const NEXT_TEXT = /\b(next|continue|save and continue|review)\b/;
-const BUTTON_SELECTOR =
-  'button, [role="button"], input[type="submit"], input[type="button"], a[role="button"]';
 const FINAL_CAPTURE_COOLDOWN_MS = 5_000;
 
 enum CaptureKind {
@@ -19,6 +15,7 @@ enum CaptureKind {
 
 export class SubmissionWatcher {
   private lastFinalAt = 0;
+  private readonly buttons = new StepButtonClassifier();
   private readonly listening = new AbortController();
 
   constructor(
@@ -40,11 +37,9 @@ export class SubmissionWatcher {
   private onClick(event: MouseEvent): void {
     const target = event.target instanceof Element ? event.target.closest(BUTTON_SELECTOR) : null;
     if (!target) return;
-    const label = normalizeText(
-      `${textOf(target)} ${target.getAttribute('aria-label') ?? ''} ${(target as HTMLInputElement).value ?? ''}`,
-    );
-    if (SUBMIT_TEXT.test(label)) this.capture(CaptureKind.Final);
-    else if (NEXT_TEXT.test(label)) this.capture(CaptureKind.Step);
+    const kind = this.buttons.classify(buttonLabel(target));
+    if (kind === StepButtonKind.Submit) this.capture(CaptureKind.Final);
+    else if (kind === StepButtonKind.Next) this.capture(CaptureKind.Step);
   }
 
   private capture(kind: CaptureKind): void {
