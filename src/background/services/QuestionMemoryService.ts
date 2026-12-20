@@ -1,4 +1,5 @@
 import type { AnswerSource, FieldKind } from '@/shared/constants/enums';
+import { WRITING_SAMPLE_SCAN_LIMIT } from '@/shared/constants/limits';
 import type { Logger } from '@/shared/logging/logger';
 import { DataTopic, type QuestionWithAnswers } from '@/shared/messaging/contracts';
 import type { Answer, JobGeography, Question } from '@/shared/types/domain';
@@ -34,6 +35,10 @@ export class QuestionMemoryService {
     private readonly broadcaster: Broadcaster,
     private readonly logger: Logger,
   ) {}
+
+  recentAnswers(): Promise<Answer[]> {
+    return this.answers.newest(WRITING_SAMPLE_SCAN_LIMIT);
+  }
 
   async recall(
     label: string,

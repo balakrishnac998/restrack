@@ -1,3 +1,4 @@
+import { QuestionType } from '@/shared/constants/enums';
 import { CHOICE_FIELD_KINDS } from '@/shared/constants/fields';
 import type { Logger } from '@/shared/logging/logger';
 import type { DraftRequest } from '@/shared/messaging/contracts';
@@ -6,6 +7,7 @@ import { GENERATION_GUARDRAILS } from '@/core/prompts/guardrails';
 import { PromptComposer, type ComposedPrompt } from '@/core/prompts/PromptComposer';
 import { QuestionTypeClassifier } from '@/core/questions/QuestionTypeClassifier';
 import { draftAnswerTask } from '@/core/prompts/tasks';
+import { DraftCleaner } from '@/core/drafts/DraftCleaner';
 import type { PromptService } from './PromptService';
 import type { ProviderService } from './ProviderService';
 import type { QuestionMemoryService } from './QuestionMemoryService';
@@ -14,6 +16,7 @@ const DRAFT_PURPOSE = 'answer-draft';
 export class AnswerService {
   private readonly typeClassifier = new QuestionTypeClassifier();
   private readonly optionMatcher = new OptionMatcher();
+  private readonly cleaner = new DraftCleaner();
 
   constructor(
     private readonly prompts: PromptService,
@@ -37,12 +40,21 @@ export class AnswerService {
       this.logger.info('Choice drafted', { matched: Boolean(option) });
       return { text: option ?? text };
     }
-    const limited = field.maxLength ? text.slice(0, field.maxLength) : text;
-    return { text: limited };
+    const cleaned = this.cleaner.clean(text, field.maxLength);
+    this.logger.info('Answer drafted', {
+      chars: cleaned.length,
+      trimmed: cleaned.length !== text.trim().length,
+    });
+    return { text: cleaned };
   }
 
   async previewPrompt(request: DraftRequest): Promise<{ prompt: string }> {
     return { prompt: PromptComposer.flatten(await this.buildPrompt(request)) };
+  }
+
+  /** Stored questions keep the type from when they were saved, so re-classify ones saved as Other. */
+  private questionType(label: string, stored: QuestionType | undefined): QuestionType {
+    return stored && stored !== QuestionType.Other ? stored : this.typeClassifier.classify(label);
   }
 
   private async buildPrompt(request: DraftRequest): Promise<ComposedPrompt> {
@@ -54,7 +66,7 @@ export class AnswerService {
       task: draftAnswerTask(field, request.instruction),
       query: label,
       job: request.job,
-      questionType: recalled?.question.type ?? this.typeClassifier.classify(label),
+      questionType: this.questionType(label, recalled?.question.type),
       pastAnswers: recalled?.answers ?? [],
       includeContext: true,
     });

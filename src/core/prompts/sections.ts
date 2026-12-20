@@ -4,6 +4,7 @@ import type { Skill } from '@/shared/types/domain';
 import { MoneyFormatter } from '../money/MoneyFormatter';
 import { GeographyResolver } from '../geography/GeographyResolver';
 import { PromptLayer, type PromptInput, type PromptSection } from './PromptComposer';
+import { DEFAULT_QUESTION_GUIDANCE } from './questionGuidance';
 
 const TONE_TEXT: Readonly<Record<Tone, string>> = {
   [Tone.Professional]: 'professional and confident',
@@ -53,7 +54,7 @@ export class BehaviourSection implements PromptSection {
       `- Use ${SPELLING_TEXT[spelling]}.`,
     ];
     if (behaviour.avoidList.length > 0)
-      lines.push(`- Never use: ${behaviour.avoidList.map((item) => `"${item}"`).join(', ')}.`);
+      lines.push("- Avoid, at the applicant's request:", ...behaviour.avoidList.map((item) => `  - ${item}`));
     if (behaviour.customInstructions.trim())
       lines.push(`- Applicant's own instructions: ${behaviour.customInstructions.trim()}`);
     return lines.join('\n');
@@ -64,11 +65,14 @@ export class SituationalInstructionsSection implements PromptSection {
   readonly layer = PromptLayer.System;
   render({ behaviour, questionType, region }: PromptInput): string | undefined {
     const lines: string[] = [];
+    const defaultGuidance = questionType ? DEFAULT_QUESTION_GUIDANCE[questionType] : undefined;
     const typeInstruction = questionType ? behaviour.perQuestionType[questionType] : undefined;
-    if (typeInstruction?.trim()) lines.push(`- For this kind of question: ${typeInstruction.trim()}`);
+    if (defaultGuidance) lines.push(`- For this kind of question: ${defaultGuidance}`);
+    if (typeInstruction?.trim())
+      lines.push(`- The applicant's own rule for this kind of question: ${typeInstruction.trim()}`);
     if (region?.instructions?.trim())
       lines.push(`- For jobs in ${region.name}: ${region.instructions.trim()}`);
-    return lines.length > 0 ? ['Additional applicant instructions:', ...lines].join('\n') : undefined;
+    return lines.length > 0 ? ['Additional instructions:', ...lines].join('\n') : undefined;
   }
 }
 
@@ -103,12 +107,23 @@ export class ProfileContextSection implements PromptSection {
     if (context.pastAnswers.length > 0) {
       parts.push(
         [
-          "The applicant's previous answers to similar questions (reuse their substance and voice, adapt to this job):",
+          "The applicant's previous answers to similar questions, already sent to other companies. Keep their facts, but write a fresh answer for this job and don't reuse their sentences:",
           ...context.pastAnswers.map((answer, index) => `${index + 1}. ${answer.text}`),
         ].join('\n'),
       );
     }
     return parts.length > 0 ? parts.join('\n\n') : undefined;
+  }
+}
+
+export class WritingSamplesSection implements PromptSection {
+  readonly layer = PromptLayer.User;
+  render({ context }: PromptInput): string | undefined {
+    if (!context || context.writingSamples.length === 0) return undefined;
+    return [
+      "Answers the applicant recently wrote themselves, to other questions. Match their voice: how plain it is, how long the sentences run, how they open. They were sent to other companies, so don't reuse their sentences or openings, and don't default to the same story unless it clearly fits this job best:",
+      ...context.writingSamples.map((answer, index) => `${index + 1}. ${answer.text}`),
+    ].join('\n');
   }
 }
 
@@ -144,6 +159,7 @@ export const defaultSections = (): PromptSection[] => [
   new BehaviourSection(),
   new SituationalInstructionsSection(),
   new ProfileContextSection(),
+  new WritingSamplesSection(),
   new JobContextSection(),
   new TaskSection(),
 ];

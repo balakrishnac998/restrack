@@ -12,6 +12,10 @@ export const SKILL_TAGS_MAX_ITEMS = 10;
 export const SKILL_SUBJECT_MAX_WORDS = 4;
 export const CONTEXT_MAX_PAST_ANSWERS = 3;
 export const CONTEXT_MAX_JD_CHARS = 6_000;
+export const CONTEXT_MAX_WRITING_SAMPLES = 3;
+export const WRITING_SAMPLE_MIN_CHARS = 200;
+export const WRITING_SAMPLE_MAX_CHARS = 900;
+export const WRITING_SAMPLE_SCAN_LIMIT = 60;
 export const PAGE_TEXT_MAX_CHARS = 12_000;
 export const RESUME_TEXT_MAX_CHARS = 30_000;
 

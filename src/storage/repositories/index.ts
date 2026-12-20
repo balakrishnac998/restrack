@@ -11,6 +11,10 @@ export class AnswerRepository extends DexieRepository<Answer> {
       .toArray();
   }
 
+  newest(limit: number): Promise<Answer[]> {
+    return this.table.orderBy('createdAt').reverse().limit(limit).toArray();
+  }
+
   byApplication(applicationId: string): Promise<Answer[]> {
     return this.table.where('applicationId').equals(applicationId).toArray();
   }

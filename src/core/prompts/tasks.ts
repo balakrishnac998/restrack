@@ -28,13 +28,17 @@ export const draftAnswerTask = (field: FieldDescriptor, instruction?: string): s
     `Question: ${wrapUntrusted(field.label || field.placeholder || field.name)}`,
     ...fieldConstraints(field),
     ...(instruction?.trim() ? [`- Applicant's request for this answer: ${instruction.trim()}`] : []),
+    '',
+    'Output only the text that goes into the field: no tips, notes, headings, markdown or alternatives.',
   ].join('\n');
 
 export const coverLetterTask = (): string =>
   [
     'Write a cover letter from the applicant for this job.',
-    '- 3 to 4 short paragraphs, under 350 words.',
-    '- Open with why this role and company, connect 2–3 concrete items from the profile to the job requirements, close with a brief call to action.',
+    '- 3 short paragraphs, under 300 words.',
+    '- Open with the specific reason for applying, taken from the job description. Never open with "I am writing to apply".',
+    '- Connect one or two concrete pieces of experience to what the job needs, told plainly rather than as résumé bullets.',
+    '- End with one plain sentence. No "I look forward to the opportunity" or similar stock closings.',
     '- Sign off with the applicant’s name if it is in the profile.',
   ].join('\n');
 

@@ -113,7 +113,7 @@ export const createContainer = (contentScriptPath: string) => {
     broadcaster,
     logger.child('memory'),
   );
-  const prompts = new PromptService(profile, settings);
+  const prompts = new PromptService(profile, settings, memory);
   const jobs = new JobService(tabs, pageAccess, new TabJobStore(), providers, profile, logger.child('jobs'));
   const applications = new ApplicationService(
     repos.applications,
