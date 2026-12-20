@@ -26,6 +26,8 @@ import { differsFromProfile, fieldTitle, keyOf } from './fill/itemState';
 import { ItemHeader, PendingAction, ProfileHint, ValueEditor, revealOnPage } from './fill/ItemViews';
 import { QuestionItem } from './fill/QuestionItem';
 import { useFillSession, type AutoFilled } from './fill/useFillSession';
+import { ApplyRunCard } from './apply/ApplyRunCard';
+import { useApplyRun } from './apply/useApplyRun';
 
 const DETAIL_KINDS: ReadonlySet<PlanItemKind> = new Set([
   PlanItemKind.Fact,
@@ -103,16 +105,27 @@ export const FillTab = ({ tabId }: { tabId: number }) => {
     setNotice(restored.length > 0 ? `Put back: ${restored.join(', ')}.` : NOTICES.nothingRestored);
   };
 
-  const enableAndScan = useAction(async () => {
+  const enableSite = async () => {
     if (!siteToEnable) return;
     if (!(await chrome.permissions.request({ origins: [siteToEnable.pattern] })))
       throw new AppError(ErrorCode.PermissionDenied);
     await callBackground('sites/enable-tab', { tabId });
+  };
+
+  const enableAndScan = useAction(async () => {
+    await enableSite();
     await scan();
   });
 
+  const applyRun = useApplyRun(tabId, () => void scan());
+  const startApplyRun = useAction(async () => {
+    await enableSite();
+    setNotice(undefined);
+    await applyRun.start.run();
+  });
+
   useFormChanged(tabId, () => {
-    if (!plan || session.scan.busy) return;
+    if (!plan || session.scan.busy || applyRun.running) return;
     void scan().then(() => setNotice(NOTICES.newStep));
   });
 
@@ -260,6 +273,14 @@ export const FillTab = ({ tabId }: { tabId: number }) => {
         <Button busy={busyScanning} onClick={() => void (siteToEnable ? enableAndScan.run() : scan())}>
           {plan ? 'Rescan page' : 'Scan this application'}
         </Button>
+        <Button
+          variant={ButtonVariant.Secondary}
+          busy={startApplyRun.busy || applyRun.running}
+          title="Fills every step and presses Next for you. It stops before Submit."
+          onClick={() => void startApplyRun.run()}
+        >
+          Apply for me
+        </Button>
         {session.waiting.length > 0 && (
           <Button
             variant={ButtonVariant.Secondary}
@@ -294,9 +315,11 @@ export const FillTab = ({ tabId }: { tabId: number }) => {
           session.sync.error ??
           session.fillWaiting.error ??
           session.undo.error ??
-          fieldRequest.error
+          fieldRequest.error ??
+          startApplyRun.error
         }
       />
+      <ApplyRunCard session={applyRun} />
       {notice && <Banner tone={Tone.Info}>{notice}</Banner>}
       <div aria-live="polite">
         {failed.length > 0 && (

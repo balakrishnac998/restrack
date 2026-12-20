@@ -84,6 +84,7 @@ chrome.tabs.onRemoved.addListener((tabId) =>
       container.fill.forgetTab(tabId),
       container.badge.forgetTab(tabId),
       container.menus.forgetTab(tabId),
+      container.applyRuns.forgetTab(tabId),
     ]),
   ),
 );

@@ -15,6 +15,8 @@ const EXCLUDED_INPUT_TYPES = new Set([
   'color',
 ]);
 
+export const FIELD_SIGNATURE_SEPARATOR = '|';
+
 export interface ScannedField {
   readonly element: HTMLElement;
   readonly handler: FieldHandler;
@@ -25,6 +27,14 @@ export class FieldScanner {
   private readonly labels = new LabelResolver();
 
   constructor(private readonly handlers: readonly FieldHandler[]) {}
+
+  /** The ids of the visible fields, which change whenever a form moves to another step. */
+  signature(): string {
+    return this.scan()
+      .map(({ descriptor }) => descriptor.fieldId)
+      .sort()
+      .join(FIELD_SIGNATURE_SEPARATOR);
+  }
 
   scan(): ScannedField[] {
     const seenGroups = new Set<string>();

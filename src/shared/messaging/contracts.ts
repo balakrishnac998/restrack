@@ -30,6 +30,7 @@ import type {
   FrameOutcome,
   PageJobSnapshot,
 } from '../types/fill';
+import type { ApplyRun, StepPageState } from '../types/apply';
 import type { ChatSession } from '../types/chat';
 import type { LogEntry } from '../logging/types';
 
@@ -139,6 +140,10 @@ export interface BackgroundContracts {
   'fill/reveal': Contract<{ tabId: number; ref: FieldRef }, void>;
   'fill/take-field-request': Contract<{ tabId: number }, { ref?: FieldRef }>;
   'page/loaded': Contract<void, void>;
+  'apply/get': Contract<{ tabId: number }, ApplyRun | undefined>;
+  'apply/start': Contract<{ tabId: number }, ApplyRun>;
+  'apply/continue': Contract<{ tabId: number }, ApplyRun>;
+  'apply/stop': Contract<{ tabId: number }, ApplyRun | undefined>;
   'job/current': Contract<{ tabId: number }, CurrentJobView>;
   'job/save': Contract<{ tabId: number; job: JobDetails }, Application>;
   'job/attach': Contract<{ tabId: number; applicationId: string }, CurrentJobView>;
@@ -179,6 +184,8 @@ export interface ContentContracts {
   'content/context-field': Contract<void, { fieldId?: string }>;
   'content/snapshot-job': Contract<void, PageJobSnapshot>;
   'content/toast': Contract<{ text: string }, void>;
+  'content/step-state': Contract<void, StepPageState>;
+  'content/click-next': Contract<{ buttonId: string }, void>;
 }
 
 export type BackgroundMessageType = keyof BackgroundContracts;
@@ -222,6 +229,7 @@ export enum DataTopic {
   Chat = 'chat',
   Usage = 'usage',
   FieldRequest = 'fieldRequest',
+  Apply = 'apply',
 }
 
 export interface DataChangedBroadcast {

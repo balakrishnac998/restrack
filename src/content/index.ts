@@ -8,6 +8,7 @@ import { FillHistory } from './filler/FillHistory';
 import { FieldMarker } from './marker/FieldMarker';
 import { ContextFieldTracker } from './menu/ContextFieldTracker';
 import { createFieldHandlers } from './handlers/handlers';
+import { StepNavigator } from './navigation/StepNavigator';
 import { Overlay } from './overlay/Overlay';
 import { BackgroundLink } from './runtime/BackgroundLink';
 import { ExtensionLifetime } from './runtime/ExtensionLifetime';
@@ -31,6 +32,7 @@ const bootstrap = (lifetime: ExtensionLifetime): void => {
   const submissions = new SubmissionWatcher(scanner, background, logger);
   const steps = new FormStepWatcher(scanner, background, logger);
   const edits = new FieldEditWatcher(scanner, background, logger);
+  const stepNavigator = new StepNavigator(scanner, logger);
 
   const router = new MessageRouter<ContentContracts>(logger);
   router.registerAll({
@@ -45,6 +47,8 @@ const bootstrap = (lifetime: ExtensionLifetime): void => {
     },
     'content/snapshot-job': () => extractor.snapshot(),
     'content/toast': ({ text }) => (isTopFrame ? overlay.toast(text) : undefined),
+    'content/step-state': () => stepNavigator.state(),
+    'content/click-next': ({ buttonId }) => stepNavigator.clickNext(buttonId),
   });
   router.listen();
 

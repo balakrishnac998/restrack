@@ -74,6 +74,7 @@ Salary, work authorization, notice period and similar answers differ by country.
 - Toolbar badge per tab: `!` when you applied to the same company before (checked on page load from page data only, never with AI), otherwise the number of required fields still empty after a scan or fill.
 - Right-click on an editable field: "Draft answer for this field" (opens the side panel, scans, and drafts that question) and "Fill known details".
 - Every answer in the side panel has a Copy button, for fields the filler can't reach.
+- **Apply for me** (Fill tab, current tab only). Fills every step, drafts the open questions with AI, presses Next, and stops before Submit with the AI drafts and reused answers listed for review. It pauses for sign-in pages, captchas, required fields it can't fill, and forms that don't move on. Work authorisation, pay and demographic questions are never drafted; they stop the run for the user. Without an AI key it still fills known details and moves through the steps.
 
 ### 2.5 Question memory
 - [R] Each question that is seen is recorded with its normalized text, field type, options, company, job, the answer the user submitted, and whether that answer was AI-generated or edited.
@@ -375,6 +376,8 @@ The model gets a small set of tools that work on local data only:
 | `draftFieldValue` | Proposes a value for one field; shown as a suggestion | No (nothing is written) |
 | `saveFact`, `saveNarrative`, `saveAnswer`, `updateApplicationStatus` | Writes local data | **Yes**, the user approves each write |
 | `fillField` | Writes into the page | **Yes** |
+
+**Apply for me** is a code-driven workflow too, not an agent. `ApplyRunService` runs a fixed loop per step (fill known values, draft open questions, check required fields, press Next), and the model is used only by `AnswerService` for drafts. The run was started by the user, so page writes inside it need no per-field approval; it never submits, ticks consent boxes or writes to the profile.
 
 Limits: no tool can submit a form, navigate, open tabs or send data anywhere except the chosen AI provider. There is a maximum number of tool calls per turn, set as a constant. Every tool call is logged and visible in the chat.
 

@@ -241,3 +241,39 @@ export enum SkillQuestionKind {
   Years = 'years',
   Has = 'has',
 }
+
+export enum ApplyRunStatus {
+  Running = 'running',
+  Paused = 'paused',
+  ReadyForReview = 'readyForReview',
+  Stopped = 'stopped',
+  Failed = 'failed',
+}
+
+export enum ApplyPauseReason {
+  SignIn = 'signIn',
+  Captcha = 'captcha',
+  NeedsInput = 'needsInput',
+  NoNextButton = 'noNextButton',
+  NoProgress = 'noProgress',
+  NoForm = 'noForm',
+  StepLimit = 'stepLimit',
+  Interrupted = 'interrupted',
+}
+
+export enum ApplyActivity {
+  Filling = 'filling',
+  Drafting = 'drafting',
+  MovingOn = 'movingOn',
+}
+
+export enum ApplyReviewKind {
+  Drafted = 'drafted',
+  Reused = 'reused',
+}
+
+export enum StepButtonKind {
+  Submit = 'submit',
+  Next = 'next',
+  Other = 'other',
+}

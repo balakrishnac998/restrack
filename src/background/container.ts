@@ -1,4 +1,5 @@
 import { StorageKey } from '@/shared/constants/app';
+import type { ApplyRun } from '@/shared/types/apply';
 import type { FieldRef } from '@/shared/types/fill';
 import { ConsoleSink, Logger, RingBufferSink } from '@/shared/logging/logger';
 import { ProviderProfileSchema, SettingsSchema, type ProviderProfile } from '@/shared/types/domain';
@@ -38,6 +39,7 @@ import { TabJobStore } from './infra/TabJobStore';
 import { TabSessionStore } from './infra/TabSessionStore';
 import { WizardDraftStore } from './infra/WizardDraftStore';
 import { AnswerService } from './services/AnswerService';
+import { ApplyRunService } from './services/ApplyRunService';
 import { ApplicationService } from './services/ApplicationService';
 import { BackupService } from './services/BackupService';
 import { BadgeService, type BadgeState } from './services/BadgeService';
@@ -146,6 +148,15 @@ export const createContainer = (contentScriptPath: string) => {
     logger.child('menus'),
   );
   const answers = new AnswerService(prompts, providers, memory, logger.child('answers'));
+  const applyRuns = new ApplyRunService(
+    fill,
+    answers,
+    providers,
+    tabs,
+    new TabSessionStore<ApplyRun>(StorageKey.ApplyRuns),
+    broadcaster,
+    logger.child('apply'),
+  );
   const insights = new InsightsService(applications, profile, prompts, providers, logger.child('insights'));
   const resume = new ResumeService(providers, logger.child('resume'));
   const reminders = new ReminderService(applications, logger.child('reminders'));
@@ -199,6 +210,7 @@ export const createContainer = (contentScriptPath: string) => {
     applications,
     fill,
     answers,
+    applyRuns,
     insights,
     resume,
     reminders,

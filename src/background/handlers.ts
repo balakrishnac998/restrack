@@ -64,6 +64,10 @@ export const createHandlers = (c: Container): HandlerMap<BackgroundContracts> =>
   'fill/reveal': ({ tabId, ref }) => c.markers.reveal(tabId, ref),
   'fill/take-field-request': ({ tabId }) => c.menus.takeFieldRequest(tabId),
   'page/loaded': (_payload, sender) => c.applications.checkPage(senderTabId(sender)),
+  'apply/get': ({ tabId }) => c.applyRuns.get(tabId),
+  'apply/start': ({ tabId }) => c.applyRuns.start(tabId),
+  'apply/continue': ({ tabId }) => c.applyRuns.resume(tabId),
+  'apply/stop': ({ tabId }) => c.applyRuns.stop(tabId),
 
   'job/current': ({ tabId }) => c.applications.currentView(tabId),
   'job/save': async ({ tabId, job }) => c.applications.saveJob(await c.jobs.withGeography(job), tabId),
