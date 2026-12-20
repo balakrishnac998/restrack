@@ -24,6 +24,7 @@ import { FieldClass, FieldClassifier } from '@/core/classification/FieldClassifi
 import { ProfileFieldMatcher } from '@/core/classification/ProfileFieldMatcher';
 import { MoneyFormatter } from '@/core/money/MoneyFormatter';
 import { OptionMatcher } from '@/core/options/OptionMatcher';
+import { resumeFileFor } from '@/core/profile/ResumePicker';
 import { ScopedFactResolver } from '@/core/profile/ScopedFactResolver';
 import { SkillFieldPlanner } from '@/core/skills/SkillFieldPlanner';
 import type { TabGateway } from '../infra/TabGateway';
@@ -59,6 +60,7 @@ interface PlanningContext {
   readonly resolver: ScopedFactResolver;
   readonly snapshot: ProfileSnapshot;
   readonly profileMatcher: ProfileFieldMatcher;
+  readonly resumeFileId: string | undefined;
 }
 
 export interface FillBatch {
@@ -101,11 +103,17 @@ export class FillService {
       job.geography,
       snapshot.addresses,
     );
+    const resumeFileId = resumeFileFor(
+      snapshot.persona,
+      job.geography.countryCode,
+      GeographyResolver.regionIdsFor(snapshot.regions, job.geography.countryCode),
+    );
     const planning: PlanningContext = {
       job,
       resolver,
       snapshot,
       profileMatcher: ProfileFieldMatcher.forProfile(snapshot.facts, resolver),
+      resumeFileId,
     };
     const items: FillPlanItem[] = [];
     for (const field of fields) {
@@ -252,7 +260,7 @@ export class FillService {
       case FieldClass.Skip:
         return undefined;
       case FieldClass.Resume: {
-        const fileId = snapshot.persona?.resumeFileId;
+        const fileId = planning.resumeFileId;
         return fileId
           ? {
               ...base,

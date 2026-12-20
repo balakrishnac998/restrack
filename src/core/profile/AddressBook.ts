@@ -1,5 +1,6 @@
 import { FactKey } from '@/shared/constants/enums';
 import type { Address } from '@/shared/types/domain';
+import { GeoScopedMatcher } from '../geography/GeoScopedMatcher';
 import { GeographyResolver } from '../geography/GeographyResolver';
 
 const LOCATION_SEPARATOR = ', ';
@@ -31,30 +32,22 @@ const VALUE_BY_KEY: Readonly<Partial<Record<FactKey, (address: Address) => strin
 
 /** Picks the address for a job: its country, then a region that contains it, then the default. */
 export class AddressBook {
+  private readonly matcher: GeoScopedMatcher<Address>;
+
   constructor(
     private readonly addresses: readonly Address[],
-    private readonly countryCode: string | undefined,
-    private readonly jobRegionIds: ReadonlySet<string> = new Set(),
-  ) {}
+    countryCode: string | undefined,
+    jobRegionIds: ReadonlySet<string> = new Set(),
+  ) {
+    this.matcher = new GeoScopedMatcher(addresses, countryCode, jobRegionIds);
+  }
 
   current(): Address | undefined {
-    return (
-      this.forCountry() ??
-      this.forRegion() ??
-      this.addresses.find((address) => address.isDefault) ??
-      this.addresses[0]
-    );
+    return this.matcher.best() ?? this.addresses.find((address) => address.isDefault) ?? this.addresses[0];
   }
 
   forCountry(): Address | undefined {
-    return this.countryCode
-      ? this.addresses.find((address) => address.countryCode === this.countryCode)
-      : undefined;
-  }
-
-  private forRegion(): Address | undefined {
-    if (this.jobRegionIds.size === 0) return undefined;
-    return this.addresses.find((address) => address.regionIds?.some((id) => this.jobRegionIds.has(id)));
+    return this.matcher.forCountry();
   }
 
   value(key: FactKey): string | undefined {
