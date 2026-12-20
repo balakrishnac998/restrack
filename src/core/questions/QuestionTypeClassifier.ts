@@ -5,7 +5,7 @@ const TYPE_PATTERNS: ReadonlyArray<readonly [QuestionType, RegExp]> = [
   [QuestionType.CoverLetter, /\bcover letter\b/],
   [
     QuestionType.WhyCompany,
-    /\bwhy\b.*\b(join|work (at|for|with)|interested in (joining|working)|us|company)\b|\bwhat (excites|attracts|interests) you about (us|our|the company)\b/,
+    /\bwhy\b.*\b(join|work (at|for|with|here)|interested in (joining|working)|us|company|team)\b|\bwhat (excites|attracts|interests) you about (us|our|the company)\b|^why (?!.*\b(role|position|job)\b)[\w .&'-]{1,40}$/,
   ],
   [
     QuestionType.WhyRole,

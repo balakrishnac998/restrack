@@ -5,6 +5,7 @@ import { PromptComposer, type ComposedPrompt } from '@/core/prompts/PromptCompos
 import { defaultSections } from '@/core/prompts/sections';
 import type { Answer } from '@/shared/types/domain';
 import type { ProfileService } from './ProfileService';
+import type { QuestionMemoryService } from './QuestionMemoryService';
 import type { SettingsService } from './SettingsService';
 
 export interface PromptRequest {
@@ -24,10 +25,15 @@ export class PromptService {
   constructor(
     private readonly profile: ProfileService,
     private readonly settings: SettingsService,
+    private readonly memory: QuestionMemoryService,
   ) {}
 
   async compose(request: PromptRequest): Promise<ComposedPrompt> {
-    const [{ behaviour }, snapshot] = await Promise.all([this.settings.get(), this.profile.snapshot()]);
+    const [{ behaviour }, snapshot, recentAnswers] = await Promise.all([
+      this.settings.get(),
+      this.profile.snapshot(),
+      request.includeContext ? this.memory.recentAnswers() : [],
+    ]);
     const region = snapshot.regions.find((candidate) => candidate.id === request.job?.geography.regionId);
     const context: SelectedContext | undefined = request.includeContext
       ? this.contextBuilder.build(request.query, request.job, {
@@ -37,6 +43,7 @@ export class PromptService {
           skills: snapshot.skills,
           regions: snapshot.regions,
           pastAnswers: request.pastAnswers ?? [],
+          recentAnswers,
           ...(snapshot.persona ? { personaId: snapshot.persona.id } : {}),
         })
       : undefined;
