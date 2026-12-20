@@ -63,11 +63,19 @@ export const SkillSchema = z.object({
 });
 export type Skill = z.infer<typeof SkillSchema>;
 
+export const PersonaResumeSchema = z.object({
+  fileId: z.string(),
+  countryCode: z.string().length(2),
+  regionIds: z.array(z.string()).optional(),
+});
+export type PersonaResume = z.infer<typeof PersonaResumeSchema>;
+
 export const PersonaSchema = z.object({
   id: z.string(),
   name: z.string(),
   headline: z.string(),
   resumeFileId: z.string().optional(),
+  countryResumes: z.array(PersonaResumeSchema).optional(),
   isDefault: z.boolean(),
 });
 export type Persona = z.infer<typeof PersonaSchema>;

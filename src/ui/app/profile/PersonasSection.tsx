@@ -7,6 +7,7 @@ import { newId } from '@/shared/utils/ids';
 import { Badge, Button, ButtonVariant, Card, ErrorText, Label, TextInput } from '../../components/primitives';
 import { useAction, useBackground } from '../../lib/hooks';
 import { RESUME_ACCEPT } from '../../lib/resumeFormats';
+import { CountryResumes } from './CountryResumes';
 
 export const PersonasSection = () => {
   const personas = useBackground('personas/list', [DataTopic.Profile]);
@@ -51,7 +52,7 @@ const PersonaCard = ({ persona, active }: { persona: Persona; active: boolean })
       mime: file.type,
       dataBase64: await fileToBase64(file),
     });
-    await save.run({ ...draft, resumeFileId: id });
+    await save.run({ ...persona, name: draft.name, headline: draft.headline, resumeFileId: id });
   });
   const changed = draft.name !== persona.name || draft.headline !== persona.headline;
 
@@ -93,9 +94,14 @@ const PersonaCard = ({ persona, active }: { persona: Persona; active: boolean })
             onChange={(event) => event.target.files?.[0] && void upload.run(event.target.files[0])}
           />
         </Label>
+        <CountryResumes persona={persona} />
         <ErrorText error={save.error ?? activate.error ?? remove.error ?? upload.error} />
         <div className="flex gap-2">
-          <Button disabled={!changed} busy={save.busy} onClick={() => void save.run(draft)}>
+          <Button
+            disabled={!changed}
+            busy={save.busy}
+            onClick={() => void save.run({ ...persona, name: draft.name, headline: draft.headline })}
+          >
             Save
           </Button>
           {!persona.isDefault && !active && (

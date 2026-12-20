@@ -5,6 +5,7 @@ import type { FilePayload } from '@/shared/types/fill';
 import type { Address, Fact, Narrative, Persona, Region, Skill } from '@/shared/types/domain';
 import { canonicalSkill } from '@/core/skills/SkillMatcher';
 import { newId, now } from '@/shared/utils/ids';
+import { personaFileIds } from '@/core/profile/ResumePicker';
 import type { Logger } from '@/shared/logging/logger';
 import type { Repository } from '@/storage/repositories/Repository';
 import type { StoredFile } from '@/shared/types/domain';
@@ -86,7 +87,20 @@ export class ProfileService {
   saveFact = (fact: Fact): Promise<Fact> => this.save(this.repos.facts, { ...fact, updatedAt: now() });
   saveNarrative = (narrative: Narrative): Promise<Narrative> =>
     this.save(this.repos.narratives, { ...narrative, updatedAt: now() });
-  savePersona = (persona: Persona): Promise<Persona> => this.save(this.repos.personas, persona);
+  /** Saving a persona also deletes resume files it no longer uses, such as a replaced resume. */
+  async savePersona(persona: Persona): Promise<Persona> {
+    const previous = await this.repos.personas.get(persona.id);
+    const kept = new Set(personaFileIds(persona));
+    const orphaned = personaFileIds(previous).filter((id) => !kept.has(id));
+    await Promise.all(orphaned.map((id) => this.repos.files.delete(id)));
+    const saved = await this.save(this.repos.personas, persona);
+    this.logger.info('Persona saved', {
+      countryResumes: persona.countryResumes?.length ?? 0,
+      filesDeleted: orphaned.length,
+    });
+    return saved;
+  }
+
   saveRegion = (region: Region): Promise<Region> =>
     this.save(this.repos.regions, {
       ...region,
@@ -152,7 +166,7 @@ export class ProfileService {
 
   async deletePersona(id: string): Promise<void> {
     const persona = await this.repos.personas.get(id);
-    if (persona?.resumeFileId) await this.repos.files.delete(persona.resumeFileId);
+    await Promise.all(personaFileIds(persona).map((fileId) => this.repos.files.delete(fileId)));
     await this.remove(this.repos.personas, id);
   }
 
