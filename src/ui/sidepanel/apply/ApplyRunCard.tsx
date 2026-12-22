@@ -31,7 +31,7 @@ const PAUSE: Readonly<Record<ApplyPauseReason, string>> = {
     'This site wants you to sign in or create an account. Do that, then press Continue.',
   [ApplyPauseReason.Captcha]: 'There is a captcha on the page. Solve it, then press Continue.',
   [ApplyPauseReason.NeedsInput]:
-    'These required fields need you. Restrack never answers work authorisation, pay or demographic questions for you.',
+    'Restrack couldn’t fill these required fields. Answer them below or on the page, then press Continue.',
   [ApplyPauseReason.NoNextButton]:
     'Restrack couldn’t find a Next or Submit button. Move to the next step yourself, then press Continue.',
   [ApplyPauseReason.NoProgress]:
@@ -122,8 +122,10 @@ export const ApplyRunCard = ({ session }: { session: ApplyRunSession }) => {
         )}
         {run.status === ApplyRunStatus.ReadyForReview && (
           <Banner tone={Tone.Success}>
-            Every step is filled and Restrack stopped before Submit. Read the answers below, then press Submit
-            on the page yourself.
+            Every step is filled and Restrack stopped before Submit.{' '}
+            {run.review.length > 0
+              ? 'Read the answers below, then press Submit on the page yourself.'
+              : 'Check the form, then press Submit on the page yourself.'}
           </Banner>
         )}
         {run.status === ApplyRunStatus.Failed && <ErrorText error={run.error} />}

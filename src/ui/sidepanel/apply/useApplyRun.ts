@@ -22,9 +22,10 @@ export const useApplyRun = (tabId: number, onSettled: () => void) => {
   useEffect(reload, [reload]);
   useDataChanged(APPLY_TOPICS, reload);
 
+  /** Rescan whenever a run stops working, including one found paused when the panel opens. */
   useEffect(() => {
     const status = run?.status;
-    if (lastStatus.current === ApplyRunStatus.Running && status !== ApplyRunStatus.Running) settled.current();
+    if (status && status !== ApplyRunStatus.Running && status !== lastStatus.current) settled.current();
     lastStatus.current = status;
   }, [run?.status]);
 
