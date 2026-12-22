@@ -6,7 +6,7 @@ const ONE_STORY =
 /** Built-in guidance per question type. The applicant's own per-type instructions are added after these. */
 export const DEFAULT_QUESTION_GUIDANCE: Readonly<Partial<Record<QuestionType, string>>> = {
   [QuestionType.WhyCompany]:
-    "Start from one specific thing in the job description (a product, a customer problem, a technical challenge) and say plainly why it interests the applicant. Then connect one piece of their experience to it. Pick the experience that fits this job, not their best-known achievement. Don't praise the company, and don't end with what the applicant wants to do or would bring.",
+    "Open with the applicant's own reason, in a sentence that names one specific thing from the job description (a product, a customer problem, a technical challenge) without describing it at length. Then tell one piece of their experience that fits it. Don't praise the company, and don't end with what the applicant wants to do or would bring.",
   [QuestionType.WhyRole]:
     "Name what this role actually involves, from the job description, and why the applicant wants that work now. Connect one piece of their experience to it. Don't end with what the applicant would bring.",
   [QuestionType.AboutYou]:

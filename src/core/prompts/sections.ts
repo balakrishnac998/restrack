@@ -121,7 +121,7 @@ export class WritingSamplesSection implements PromptSection {
   render({ context }: PromptInput): string | undefined {
     if (!context || context.writingSamples.length === 0) return undefined;
     return [
-      "Answers the applicant recently wrote themselves, to other questions. Match their voice: how plain it is, how long the sentences run, how they open. They were sent to other companies, so don't reuse their sentences or openings, and don't default to the same story unless it clearly fits this job best:",
+      "Answers the applicant recently wrote themselves, to other questions. Match their voice: how plain it is, how long the sentences run, how they open. They were sent to other companies, so don't reuse their sentences, openings or phrases (for example the same description of a system), and don't default to the same story unless it clearly fits this job best:",
       ...context.writingSamples.map((answer, index) => `${index + 1}. ${answer.text}`),
     ].join('\n');
   }
